@@ -1030,14 +1030,19 @@ function RivalTab({ gameState }) {
     netProfit: gameState.rivalNetProfit,
     consecutiveLoss: gameState.rivalConsecutiveLoss,
   }
-  const capitalRatio = Math.max(0, Math.min(1,
-    (displayedRival?.capital || 0) / (displayedRival?.initialCapital || 1),
-  ))
-  const capitalColor = capitalRatio > 0.5
-    ? 'var(--cr2-lime)'
-    : capitalRatio > 0.25
-      ? 'orange'
-      : 'var(--cr2-red)'
+  const capital = displayedRival?.capital || 0
+  const initialCapital = displayedRival?.initialCapital || 0
+  const capitalRatio = initialCapital > 0
+    ? Math.max(0, Math.min(1, capital / initialCapital))
+    : capital > 0 ? 1 : 0
+  const capitalColor = capital < 0
+    ? 'var(--cr2-red)'
+    : capitalRatio > 0.5
+      ? 'var(--cr2-lime)'
+      : capitalRatio > 0.25
+        ? 'orange'
+        : 'var(--cr2-red)'
+  const capitalDisplay = (capital / 10000).toFixed(0)
 
   return (
     <div className="cr2-panel-content">
@@ -1096,7 +1101,7 @@ function RivalTab({ gameState }) {
           }}>
             <span>자본</span>
             <span style={{ color: capitalColor }}>
-              {((displayedRival?.capital || 0) / 10000).toFixed(0)}만원
+              {capital >= 0 ? '' : ''}{capitalDisplay}만원
             </span>
           </div>
           <div style={{

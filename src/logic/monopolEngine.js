@@ -62,7 +62,7 @@ export function createRivalState(rivalId, gameState, overrides = {}) {
   const rival = RIVALS.find(item => item.id === rivalId)
   if (!rival) return null
 
-  const baseCapital = Number.isFinite(gameState.rivalInitialCapital)
+  const baseCapital = gameState.rivalInitialCapital > 0
     ? gameState.rivalInitialCapital
     : Math.floor((gameState.capital || 5000000) * 0.5)
   const initialCapital = overrides.initialCapital || Math.max(baseCapital, gameState.rivalCost * 50 || 150000)

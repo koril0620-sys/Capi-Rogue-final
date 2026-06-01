@@ -175,8 +175,10 @@ export function settle(gameState) {
     ? state.rivals
     : stage
       ? [createRivalState(stage.rival, state, {
-        capital: state.rivalCapital,
-        initialCapital: state.rivalInitialCapital,
+        capital: state.rivalCapital || undefined,
+        initialCapital: state.rivalInitialCapital > 0
+          ? state.rivalInitialCapital
+          : undefined,
         price: state.rivalPrice || 10000,
         cost: state.rivalCost || 3000,
         quality: state.rivalQuality || 8,
