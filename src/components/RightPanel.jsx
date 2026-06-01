@@ -44,13 +44,28 @@ export default function RightPanel({ activeTab, onSettle }) {
 }
 
 function SaleTab({ gameState, setCurrentStrategy }) {
-  const [selectedPrice, setSelectedPrice] = useState(null)
-  const [selectedOrder, setSelectedOrder] = useState(0)
-  const [selectedOrderKey, setSelectedOrderKey] = useState(null)
-  const [selectedQuality, setSelectedQuality] = useState('maintain')
-  const [customPrice, setCustomPrice] = useState('')
-  const [customOrder, setCustomOrder] = useState('')
-  const [qualCustomVal, setQualCustomVal] = useState('')
+  const currentStrategy = gameState.currentStrategy || {}
+  const initialPriceKey = currentStrategy.priceKey || currentStrategy.priceMultiplier || null
+  const initialQuality = currentStrategy.qualityMode || currentStrategy.qualityAction || 'maintain'
+  const [selectedPrice, setSelectedPrice] = useState(initialPriceKey)
+  const [selectedOrder, setSelectedOrder] = useState(currentStrategy.orderAmount || 0)
+  const [selectedOrderKey, setSelectedOrderKey] = useState(currentStrategy.orderKey || null)
+  const [selectedQuality, setSelectedQuality] = useState(initialQuality)
+  const [customPrice, setCustomPrice] = useState(
+    (!initialPriceKey || initialPriceKey === 'custom') && currentStrategy.price
+      ? String(currentStrategy.price)
+      : '',
+  )
+  const [customOrder, setCustomOrder] = useState(
+    currentStrategy.orderKey === 'custom' && currentStrategy.orderAmount
+      ? String(currentStrategy.orderAmount)
+      : '',
+  )
+  const [qualCustomVal, setQualCustomVal] = useState(
+    initialQuality === 'custom' && currentStrategy.qualityMultiplier
+      ? String(currentStrategy.qualityMultiplier)
+      : '',
+  )
 
   const [priceError, setPriceError] = useState('')
   const [orderError, setOrderError] = useState('')
@@ -168,6 +183,7 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     { key: 'agg', label: '공격적', amount: Math.floor(myDemand * 1.3) },
     { key: 'max', label: '자본MAX', amount: maxOrder                   },
   ]
+  const isOrderOptionDisabled = amount => amount <= 0 || amount > maxOrder
 
   const currentQuality = gameState.quality || 8
   const qualOpts = [
@@ -198,16 +214,17 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     setSelectedPrice(key)
     setCustomPrice('')
     setPriceError('')
-    setCurrentStrategy({ price })
+    setCurrentStrategy({ price, priceKey: key, priceMultiplier: key })
     playSFX('click')
   }
 
   const handleOrder = (amount, key) => {
+    if (isOrderOptionDisabled(amount)) return
     setSelectedOrder(amount)
     setSelectedOrderKey(key)
     setCustomOrder('')
     setOrderError('')
-    setCurrentStrategy({ orderAmount: amount })
+    setCurrentStrategy({ orderAmount: amount, orderKey: key })
     playSFX('click')
   }
 
@@ -215,7 +232,7 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     setSelectedQuality(key)
     setQualCustomVal('')
     setQualError('')
-    setCurrentStrategy({ qualityMode: key })
+    setCurrentStrategy({ qualityMode: key, qualityAction: key })
     playSFX('click')
   }
 
@@ -344,7 +361,11 @@ function SaleTab({ gameState, setCurrentStrategy }) {
               setPriceError(err)
               if (!err && raw !== '') {
                 setSelectedPrice('custom')
-                setCurrentStrategy({ price: parseInt(raw, 10) })
+                setCurrentStrategy({
+                  price: parseInt(raw, 10),
+                  priceKey: 'custom',
+                  priceMultiplier: 'custom',
+                })
                 playSFX('click')
               }
             }}
@@ -455,9 +476,12 @@ function SaleTab({ gameState, setCurrentStrategy }) {
           gap: '4px',
           marginBottom: '4px',
         }}>
-          {orderOpts.map(opt => (
+          {orderOpts.map(opt => {
+            const disabled = isOrderOptionDisabled(opt.amount)
+            return (
             <button
               key={opt.key}
+              disabled={disabled}
               onClick={() => handleOrder(opt.amount, opt.key)}
               style={{
                 background: selectedOrderKey === opt.key
@@ -467,7 +491,8 @@ function SaleTab({ gameState, setCurrentStrategy }) {
                 color: 'var(--cr2-white)',
                 fontFamily: "'Press Start 2P', 'Noto Sans KR', monospace",
                 padding: '8px 4px',
-                cursor: 'pointer',
+                opacity: disabled ? 0.3 : 1,
+                cursor: disabled ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -483,7 +508,8 @@ function SaleTab({ gameState, setCurrentStrategy }) {
                 {opt.amount.toLocaleString()}개
               </span>
             </button>
-          ))}
+            )
+          })}
         </div>
 
         <div style={{ marginTop: '4px' }}>
@@ -499,9 +525,16 @@ function SaleTab({ gameState, setCurrentStrategy }) {
               if (!err && raw !== '') {
                 const num = parseInt(raw, 10)
                 if (!isNaN(num) && num > 0) {
+                  if (num > maxOrder) {
+                    setCustomOrder(String(maxOrder))
+                    setSelectedOrder(maxOrder)
+                    setSelectedOrderKey('custom')
+                    setCurrentStrategy({ orderAmount: maxOrder, orderKey: 'custom' })
+                    return
+                  }
                   setSelectedOrder(num)
                   setSelectedOrderKey('custom')
-                  setCurrentStrategy({ orderAmount: num })
+                  setCurrentStrategy({ orderAmount: num, orderKey: 'custom' })
                 }
                 playSFX('click')
               }
@@ -616,6 +649,7 @@ function SaleTab({ gameState, setCurrentStrategy }) {
                 setSelectedQuality('custom')
                 setCurrentStrategy({
                   qualityMode: 'custom',
+                  qualityAction: 'custom',
                   qualityMultiplier: parseFloat(raw),
                 })
                 playSFX('click')

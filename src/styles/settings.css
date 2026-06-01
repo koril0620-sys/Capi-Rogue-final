@@ -12,7 +12,14 @@
   margin-bottom: 16px;
 }
 
-.cr2-settings-title { font-size: 18px; color: var(--cr2-lime); padding-left: 60px; }
+.cr2-settings-header .cr2-back-btn {
+  position: static;
+  top: auto;
+  left: auto;
+  flex: 0 0 auto;
+}
+
+.cr2-settings-title { font-size: 18px; color: var(--cr2-lime); padding-left: 0; }
 
 .cr2-settings-section {
   background: var(--cr2-bg2);

@@ -25,7 +25,6 @@ export default function GameSettings() {
   return (
     <div className="cr2-settings-screen cr2-scrollable">
       <div className="cr2-settings-header">
-        <div className="cr2-settings-title">설정</div>
         <button
           className="cr2-btn cr2-back-btn"
           onClick={() => {
@@ -36,6 +35,7 @@ export default function GameSettings() {
         >
           ←
         </button>
+        <div className="cr2-settings-title">설정</div>
       </div>
 
       <div className="cr2-settings-section">

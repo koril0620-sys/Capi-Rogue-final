@@ -279,8 +279,10 @@ export default function MainScreen() {
         <div className="cr2-game-area">
           <div style={{
             position: 'absolute',
-            top: '8px',
+            top: '90px',
             left: '8px',
+            maxHeight: 'calc(100% - 100px)',
+            overflowY: 'auto',
             display: 'flex',
             flexDirection: 'row',
             gap: '6px',
@@ -341,17 +343,10 @@ export default function MainScreen() {
                 getCurrentTier(gameState.floor).baseDemand
                   * getDemandMultiplier(gameState.econPhase),
               )
-              const lastShare = (gameState.playerShareHistory || []).slice(-1)[0] ?? 0.5
-              const myDemand = Math.floor(totalDemand * lastShare)
               return (
-                <>
-                  <div style={{ fontSize: '8px', color: 'var(--cr2-green)' }}>
-                    예상 수요 {totalDemand.toLocaleString()}
-                  </div>
-                  <div style={{ fontSize: '9px', color: 'var(--cr2-lime)' }}>
-                    내 예상 {myDemand.toLocaleString()}
-                  </div>
-                </>
+                <div style={{ fontSize: '8px', color: 'var(--cr2-green)' }}>
+                  예상 수요 {totalDemand.toLocaleString()}
+                </div>
               )
             })()}
           </div>
