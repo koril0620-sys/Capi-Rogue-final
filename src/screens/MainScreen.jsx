@@ -73,7 +73,7 @@ export default function MainScreen() {
     prevFloorRef.current = currentFloor
 
     queueMicrotask(() => {
-      if (isNewStage(prevFloor, currentFloor)) {
+      if (isNewStage(prevFloor, currentFloor) || (prevFloor === 0 && currentFloor === 1)) {
         const nextStage = getCurrentStage(currentFloor)
         if (nextStage) {
           const rivalCapital = getRivalInitialCapital(currentFloor, gameState.capital)

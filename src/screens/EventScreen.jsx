@@ -89,6 +89,7 @@ export default function EventScreen() {
   const handleChoiceConfirmWithChoice = (choice) => {
     if (!choice || !internalEvent) return
     const outcome = resolveChoice(choice, gameState, gameState.selectedAdvisor)
+    setResult({ choice, outcome })
     applyOutcome(outcome)
     const isSuccess = outcome.capitalChange?.startsWith('+') ||
       (!outcome.capitalChange && !outcome.healthChange)
@@ -108,7 +109,6 @@ export default function EventScreen() {
           : state.stats?.gambleFailSafeRecover || 0,
       },
     }))
-    setResult({ choice, outcome })
 
     playSFX(
       typeof outcome.capitalChange === 'string' && outcome.capitalChange.startsWith('+')
@@ -223,6 +223,7 @@ export default function EventScreen() {
   }
 
   const completeEventFlow = async () => {
+    choiceResolvingRef.current = false
     if (flowResolvingRef.current) return
 
     const currentState = useGameStore.getState()
@@ -288,7 +289,7 @@ export default function EventScreen() {
   }
 
   useEffect(() => {
-    if (!externalEvent && !rivalEvent && !internalEvent && !result) {
+    if (!externalEvent && !rivalEvent && !internalEvent && !result && !choiceResolvingRef.current) {
       void completeEventFlow()
     }
   })

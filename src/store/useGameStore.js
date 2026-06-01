@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { getRivalInitialCapital } from '../logic/monopolEngine'
 
 export const useGameStore = create((set) => ({
   currentScreen: 'login',
@@ -168,6 +169,7 @@ export const useGameStore = create((set) => ({
 
   resetGame: (advisorId, playerProfile, slotNumber) => {
     const maxHealth = advisorId === 'raider' ? 8 : 10
+    const initialCapital = getRivalInitialCapital(1, 30000000)
 
     set({
       floor: 1,
@@ -211,8 +213,8 @@ export const useGameStore = create((set) => ({
       monopolEvaluation: null,
       factoryActionThisTurn: null,
       lastSettlementResult: null,
-      rivalCapital: 0,
-      rivalInitialCapital: 0,
+      rivalCapital: initialCapital,
+      rivalInitialCapital: initialCapital,
       rivalConsecutiveLoss: 0,
       rivalNetProfit: 0,
       rivalBankrupt: false,
