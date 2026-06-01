@@ -207,6 +207,8 @@ export default function MainScreen() {
   const stage = getCurrentStage(gameState.floor)
   const upcomingLoans = getUpcomingMaturityLoans(gameState.loans || [])
   const monopolEffect = gameState.activeEffects?.find(effect => effect.source === 'MONOPOL')
+  const hasMonopolBar = stage && gameState.rivalCapital !== 0
+  const monopolOffset = hasMonopolBar ? 52 : 0
 
   return (
     <div className="cr2-main-screen">
@@ -281,7 +283,7 @@ export default function MainScreen() {
             position: 'absolute',
             top: '90px',
             left: '8px',
-            maxHeight: 'calc(100% - 100px)',
+            maxHeight: `calc(100% - ${100 + monopolOffset}px)`,
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'row',
@@ -322,8 +324,9 @@ export default function MainScreen() {
 
           <div style={{
             position: 'absolute',
-            top: '300px',
+            top: `calc(50% - ${monopolOffset / 2}px)`,
             left: '16px',
+            transform: 'translateY(-50%)',
             background: 'rgba(0,0,0,0.85)',
             border: '2px solid var(--cr2-lime)',
             borderRadius: '50%',
@@ -353,7 +356,7 @@ export default function MainScreen() {
 
           <div style={{
             position: 'absolute',
-            bottom: '0px',
+            bottom: `${monopolOffset}px`,
             left: '12px',
             background: 'rgba(0,0,0,0.85)',
             border: '2px solid var(--cr2-lime)',
