@@ -118,7 +118,8 @@ export function calcRivalStrategy(rivalId, gameState, playerShare) {
   const phase = ECO_PHASES[gameState.econPhase] ? gameState.econPhase : 'stable'
   const baseCost = gameState.rivalCost || 3000
 
-  let price = Math.floor(baseCost * rival.baseStrategy.priceMultiplier)
+  const baseStrategyPrice = Math.floor(baseCost * rival.baseStrategy.priceMultiplier)
+  let price = baseStrategyPrice
   price = Math.floor(price * (PHASE_PRICE_MODIFIER[phase] || 1.0))
 
   if (playerShare > 0.8) {
@@ -155,6 +156,23 @@ export function calcRivalStrategy(rivalId, gameState, playerShare) {
     orderAmount = Math.floor(playerOrder * 1.2)
     price = Math.floor(playerPrice * 0.85)
   }
+
+  const minPrice = Math.floor(baseCost * 1.1)
+  const rivalState = (gameState.rivals || []).find(item =>
+    item.id === rivalId || item.rivalId === rivalId || item.rival === rivalId,
+  ) || (gameState.rivals || [])[0]
+
+  if (rivalState) {
+    const isInCrisis =
+      (rivalState.consecutiveLoss >= 3) ||
+      (rivalState.capital < (rivalState.initialCapital || 1) * 0.3)
+
+    if (isInCrisis) {
+      price = Math.max(baseStrategyPrice, minPrice)
+    }
+  }
+
+  price = Math.max(price, minPrice)
 
   const marketingRate = MARKETING_BUDGET_MAP[rival.baseStrategy.marketingBudget] || 0.05
   const marketingBudget = Math.floor((Number.isFinite(gameState.rivalCapital) ? gameState.rivalCapital : 0) * marketingRate)

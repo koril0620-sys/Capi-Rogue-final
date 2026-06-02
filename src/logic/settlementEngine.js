@@ -63,20 +63,36 @@ export function settle(gameState) {
   const costReductionRate = state.costReductionTotal || 0
   state.cost = Math.floor(tierBaseCost * (1 - costReductionRate))
 
+  const qualityAction = state.currentStrategy?.qualityAction || 'maintain'
+  const qualityMultiplier = state.currentStrategy?.qualityMultiplier || 1.0
+  const qualityCostMultiplier =
+    qualityAction === 'reduce' ? 0.8 :
+      qualityAction === 'upgrade' ? 1.25 :
+        qualityAction === 'custom' ? qualityMultiplier :
+          1.0
+  const qualityActionMultiplier =
+    qualityAction === 'reduce' ? 0.8 :
+      qualityAction === 'upgrade' ? 1.2 :
+        qualityAction === 'custom' ? qualityMultiplier :
+          1.0
+  const effectiveQuality = Math.max(1, Math.floor(state.quality * qualityActionMultiplier))
+  result.effectiveQuality = effectiveQuality
+  result.qualityCostMultiplier = qualityCostMultiplier
+
   const marketingLimit = getMarketingLimit(state.capital, state.settings?.marketingLimitMode || 'ratio')
   const validMarketing = Math.min(state.currentStrategy.marketingBudget || 0, marketingLimit)
   result.marketingCost = validMarketing
 
-  const allAttractions = calcAllAttractions(state)
+  const stateWithEffectiveQuality = { ...state, quality: effectiveQuality }
+  const allAttractions = calcAllAttractions(stateWithEffectiveQuality)
   const { totalDemand, share } = calcTotalDemand(state, allAttractions)
   result.totalDemand = totalDemand
   state.lastTotalDemand = totalDemand
 
-  const realCost = state.cost
   const activeEffectCostMultiplier = state.activeEffects
     .filter(effect => effect.costMultiplier)
     .reduce((multiplier, effect) => multiplier * effect.costMultiplier, 1)
-  const finalCost = Math.floor(realCost * activeEffectCostMultiplier)
+  const finalCost = Math.floor(state.cost * qualityCostMultiplier * activeEffectCostMultiplier)
 
   const availableCapital = Math.max(state.capital - validMarketing, 0)
   const maxAffordable = Math.floor(availableCapital / Math.max(finalCost, 1))

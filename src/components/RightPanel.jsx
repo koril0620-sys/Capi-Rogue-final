@@ -47,6 +47,7 @@ function SaleTab({ gameState, setCurrentStrategy }) {
   const currentStrategy = gameState.currentStrategy || {}
   const initialPriceKey = currentStrategy.priceKey || currentStrategy.priceMultiplier || null
   const initialQuality = currentStrategy.qualityMode || currentStrategy.qualityAction || 'maintain'
+  const currentQuality = gameState.quality || 8
   const [selectedPrice, setSelectedPrice] = useState(initialPriceKey)
   const [selectedOrder, setSelectedOrder] = useState(currentStrategy.orderAmount || 0)
   const [selectedOrderKey, setSelectedOrderKey] = useState(currentStrategy.orderKey || null)
@@ -63,7 +64,7 @@ function SaleTab({ gameState, setCurrentStrategy }) {
   )
   const [qualCustomVal, setQualCustomVal] = useState(
     initialQuality === 'custom' && currentStrategy.qualityMultiplier
-      ? String(currentStrategy.qualityMultiplier)
+      ? String(Math.floor(currentQuality * currentStrategy.qualityMultiplier))
       : '',
   )
 
@@ -77,8 +78,11 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     if (selectedQuality === 'reduce') return Math.floor(base * 0.8)
     if (selectedQuality === 'upgrade') return Math.floor(base * 1.25)
     if (selectedQuality === 'custom' && qualCustomVal) {
-      const multiplier = parseFloat(qualCustomVal)
-      if (!Number.isNaN(multiplier)) return Math.floor(base * multiplier)
+      const inputQual = parseInt(qualCustomVal, 10)
+      if (!Number.isNaN(inputQual) && currentQuality > 0) {
+        const multiplier = inputQual / currentQuality
+        return Math.floor(base * multiplier)
+      }
     }
     return base
   }
@@ -87,8 +91,8 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     if (selectedQuality === 'reduce') return Math.floor(quality * 0.8)
     if (selectedQuality === 'upgrade') return Math.floor(quality * 1.2)
     if (selectedQuality === 'custom' && qualCustomVal) {
-      const multiplier = parseFloat(qualCustomVal)
-      if (!Number.isNaN(multiplier)) return Math.floor(quality * multiplier)
+      const inputQual = parseInt(qualCustomVal, 10)
+      if (!Number.isNaN(inputQual)) return inputQual
     }
     return quality
   }
@@ -158,12 +162,14 @@ function SaleTab({ gameState, setCurrentStrategy }) {
     return ''
   }
 
-  const validateQual = (raw) => {
+  const validateQual = (raw, baseQuality) => {
     if (raw === '') return ''
-    const val = parseFloat(raw)
+    const val = parseInt(raw, 10)
     if (isNaN(val)) return '숫자만 입력하세요.'
-    if (val < 0.5) return '최소 0.5 이상 입력하세요.'
-    if (val > 1.5) return '최대 1.5 이하 입력하세요.'
+    const minQual = Math.max(1, Math.floor(baseQuality * 0.5))
+    const maxQual = baseQuality
+    if (val < minQual) return `최소 ${minQual} 이상 입력하세요.`
+    if (val > maxQual) return `최대 ${maxQual} 이하 입력하세요.`
     return ''
   }
 
@@ -185,7 +191,6 @@ function SaleTab({ gameState, setCurrentStrategy }) {
   ]
   const isOrderOptionDisabled = amount => amount <= 0 || amount > maxOrder
 
-  const currentQuality = gameState.quality || 8
   const qualOpts = [
     {
       key: 'reduce',
@@ -638,19 +643,23 @@ function SaleTab({ gameState, setCurrentStrategy }) {
           <input
             type="number"
             value={qualCustomVal}
-            placeholder="배율 직접 입력 (0.5 ~ 1.5)"
-            step="0.1"
+            placeholder={`품질 입력 (${Math.max(1, Math.floor(currentQuality * 0.5))} ~ ${currentQuality})`}
+            step="1"
+            min={Math.max(1, Math.floor(currentQuality * 0.5))}
+            max={currentQuality}
             onChange={event => {
               const raw = event.target.value
               setQualCustomVal(raw)
-              const err = validateQual(raw)
+              const err = validateQual(raw, currentQuality)
               setQualError(err)
               if (!err && raw !== '') {
+                const inputQual = parseInt(raw, 10)
+                const multiplier = inputQual / currentQuality
                 setSelectedQuality('custom')
                 setCurrentStrategy({
                   qualityMode: 'custom',
                   qualityAction: 'custom',
-                  qualityMultiplier: parseFloat(raw),
+                  qualityMultiplier: multiplier,
                 })
                 playSFX('click')
               }
@@ -690,13 +699,13 @@ function SaleTab({ gameState, setCurrentStrategy }) {
 
           {!qualError && selectedQuality === 'custom' && qualCustomVal && (
             <div style={{
-              fontSize: '8px',
-              color: 'var(--cr2-gold)',
+              fontSize: '9px',
+              color: 'var(--cr2-gray)',
               marginTop: '3px',
             }}>
-              예상 원가: {Math.floor(cost * parseFloat(qualCustomVal)).toLocaleString()}원
+              설정 품질: {parseInt(qualCustomVal, 10)}
               &nbsp;·&nbsp;
-              품질: {Math.floor((gameState.quality || 8) * parseFloat(qualCustomVal))}
+              예상 원가: {Math.floor(cost * (parseInt(qualCustomVal, 10) / currentQuality)).toLocaleString()}원
             </div>
           )}
         </div>
