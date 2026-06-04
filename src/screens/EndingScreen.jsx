@@ -9,6 +9,33 @@ import { ADVISORS } from '../constants/advisors'
 import { RIVALS } from '../constants/rivals'
 import '../styles/ending.css'
 
+const ENDING_DATA = {
+  full_conquest: {
+    image: '/assets/ending_full_conquest.png',
+    title: '완전 정복',
+    subtitle: 'MONOPOL은 무너졌다. 시장은 이제 네 것이다.',
+    color: 'var(--cr2-lime)',
+  },
+  market_victory: {
+    image: '/assets/ending_market_victory.png',
+    title: '시장 탈환',
+    subtitle: '10년의 싸움 끝에 독립 사업자로 살아남았다.',
+    color: '#FFD700',
+  },
+  barely_made_it: {
+    image: '/assets/ending_barely_made_it.png',
+    title: '간신히 버팀',
+    subtitle: '무너질 뻔했지만, 끝까지 포기하지 않았다.',
+    color: 'orange',
+  },
+  survival: {
+    image: '/assets/ending_survival.png',
+    title: '사투 끝 생존',
+    subtitle: '모든 것을 잃을 뻔했다. 그래도 살아남았다.',
+    color: 'var(--cr2-red)',
+  },
+}
+
 export default function EndingScreen() {
   const gameState = useGameStore(state => state)
   const setCurrentScreen = useGameStore(state => state.setCurrentScreen)
@@ -38,6 +65,8 @@ export default function EndingScreen() {
   const gradeColors = { S: '#FFD700', A: '#00FF41', B: '#00AA00', C: '#DC143C' }
   const gradeColor = gradeColors[grade] || '#00FF41'
   const advisor = ADVISORS.find(item => item.id === gameState.selectedAdvisor)
+  const endingType = getEndingType(gameState)
+  const ending = ENDING_DATA[endingType]
 
   const endingMessages = {
     S: 'MONOPOL을 완전히 무너뜨렸다. 시장은 이제 자유롭다.',
@@ -79,31 +108,71 @@ export default function EndingScreen() {
       </div>
 
       {page === 1 && (
-        <div className="cr2-ending-page cr2-ending-intro">
-          <div className="cr2-ending-main-title cr2-negative">MONOPOL 붕괴</div>
-
+        <div
+          className="cr2-ending-page cr2-ending-intro"
+          style={{ position: 'relative', overflow: 'hidden' }}
+        >
           <img
-            src="/assets/logo_image-f7z3e97D.png"
-            alt="엔딩"
-            className="cr2-ending-main-img"
+            src={ending.image}
+            alt={ending.title}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              zIndex: 0,
+              opacity: 0.85,
+            }}
+            onError={event => { event.target.src = '/assets/logo_image-f7z3e97D.png' }}
           />
 
-          <div className="cr2-ending-grade" style={{ color: gradeColor }}>
+          <div style={{
+            position: 'relative',
+            zIndex: 1,
+            textAlign: 'center',
+            padding: '20px',
+          }}>
+            <div style={{
+              fontSize: '28px',
+              fontWeight: 'bold',
+              color: ending.color,
+              textShadow: `0 0 20px ${ending.color}`,
+              marginBottom: '12px',
+              letterSpacing: '4px',
+            }}>
+              {ending.title}
+            </div>
+            <div style={{
+              fontSize: '13px',
+              color: 'var(--cr2-white)',
+              opacity: 0.9,
+              letterSpacing: '1px',
+            }}>
+              {ending.subtitle}
+            </div>
+          </div>
+
+          <div className="cr2-ending-grade" style={{ color: gradeColor, position: 'relative', zIndex: 1 }}>
             {grade} 등급 클리어!
           </div>
 
-          <div className="cr2-ending-message">{endingMessages[grade]}</div>
+          <div className="cr2-ending-message" style={{ position: 'relative', zIndex: 1 }}>
+            {endingMessages[grade]}
+          </div>
 
-          <div className="cr2-ending-advisor">
+          <div className="cr2-ending-advisor" style={{ position: 'relative', zIndex: 1 }}>
             <img
               src={advisor?.profileImage || '/assets/logo_image-f7z3e97D.png'}
               alt="어드바이저"
               className="cr2-ending-advisor-img"
+              onError={event => { event.target.src = '/assets/logo_image-f7z3e97D.png' }}
             />
             <div>{getAdvisorName(gameState.selectedAdvisor)}와 함께</div>
           </div>
 
-          <div className="cr2-ending-final-stats">
+          <div className="cr2-ending-final-stats" style={{ position: 'relative', zIndex: 1 }}>
             <div>최종 자본: <span style={{ color: gradeColor }}>{(gameState.capital / 10000).toFixed(0)}만원</span></div>
             <div>신용등급: {getGrade(gameState.creditScore)}</div>
           </div>
@@ -136,6 +205,7 @@ export default function EndingScreen() {
                   src={RIVALS.find(rival => rival.id === rivalId)?.profileImage || '/assets/logo_image-f7z3e97D.png'}
                   alt={rivalId}
                   className="cr2-ending-rival-sprite"
+                  onError={event => { event.target.src = '/assets/logo_image-f7z3e97D.png' }}
                 />
               ))}
             </div>
@@ -221,6 +291,17 @@ export default function EndingScreen() {
       </div>
     </div>
   )
+}
+
+function getEndingType(gameState) {
+  const capital = gameState.capital || 0
+  const health = gameState.health || 0
+  const marketShare = (gameState.playerShareHistory || []).slice(-1)[0] ?? 0
+
+  if (capital >= 100000000 && marketShare >= 0.5) return 'full_conquest'
+  if (health <= 3) return 'survival'
+  if (capital < 0) return 'barely_made_it'
+  return 'market_victory'
 }
 
 function formatTime(seconds) {
