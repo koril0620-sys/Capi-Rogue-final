@@ -49,7 +49,20 @@ export function hydrateGameState(savedJson) {
   return { ...(savedJson || {}) }
 }
 
+const SAVE_TIMEOUT_MS = 4000
+
+// 저장이 느리거나 응답이 없어도 게임 진행이 멈추지 않도록 시간 제한을 둔다.
 export async function saveOnFloorEnter(gameState = useGameStore.getState()) {
+  const timeout = new Promise(resolve => {
+    setTimeout(() => {
+      console.warn('[saveEngine] 저장 응답이 늦어 진행을 계속합니다.')
+      resolve(false)
+    }, SAVE_TIMEOUT_MS)
+  })
+  return Promise.race([saveOnFloorEnterInner(gameState), timeout])
+}
+
+async function saveOnFloorEnterInner(gameState) {
   const { playerId, currentSlot } = gameState
   if (!currentSlot) return false
 
