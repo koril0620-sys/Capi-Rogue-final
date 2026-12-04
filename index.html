@@ -2,7 +2,14 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CapiRogue" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/logo_image-f7z3e97D.png" />
     <title>CapiRogue</title>
     <meta name="description" content="시장을 지배하라 — 경제 교육용 로그라이크 경영 시뮬레이션" />
     <link rel="icon" type="image/png" href="/assets/logo_image-f7z3e97D.png" />
@@ -15,6 +22,11 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="cr2-rotate-hint" aria-live="polite">
+      <div class="cr2-rotate-icon">📱↻</div>
+      <div>화면을 가로로 돌려주세요</div>
+      <div class="cr2-rotate-sub">캐피로그는 가로 화면에 맞춰져 있어요</div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
