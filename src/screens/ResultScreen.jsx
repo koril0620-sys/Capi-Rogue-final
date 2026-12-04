@@ -10,7 +10,7 @@ import { getMaturedLoans } from '../logic/loanEngine'
 import { generateResultAnalysis } from '../logic/aiAdvisorEngine'
 import {
   evaluateRivalPerformance,
-  generateNewRival,
+  reinforceRivals,
   getNextRival,
 } from '../logic/monopolEngine'
 import AchievementToast from '../components/AchievementToast'
@@ -85,9 +85,9 @@ export default function ResultScreen() {
       if (monopolEval.action === 'replace_rival') {
         const nextRival = getNextRival(currentState)
         if (nextRival) updates.rivals = [nextRival]
-      } else if (monopolEval.action === 'add_rival' && (currentState.rivals || []).length < 2) {
-        const newRival = generateNewRival(currentState)
-        if (newRival) updates.rivals = [...(currentState.rivals || []), newRival]
+      } else if (monopolEval.action === 'add_rival') {
+        const reinforced = reinforceRivals(currentState)
+        if (reinforced) updates.rivals = reinforced
       }
       useGameStore.setState(updates)
     }

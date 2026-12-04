@@ -86,6 +86,31 @@ export function createRivalState(rivalId, gameState, overrides = {}) {
   }
 }
 
+// rivals 배열이 비어 있을 때 쓰는 이번 스테이지 라이벌의 현재 상태
+export function getStageRivalState(gameState) {
+  const stage = getCurrentStage(gameState.floor)
+  if (!stage) return null
+  const rival = createRivalState(stage.rival, gameState, {
+    capital: gameState.rivalCapital || undefined,
+    initialCapital: gameState.rivalInitialCapital > 0 ? gameState.rivalInitialCapital : undefined,
+    price: gameState.rivalPrice || 10000,
+    cost: gameState.rivalCost || 3000,
+    quality: gameState.rivalQuality || 8,
+  })
+  return rival ? { ...rival, consecutiveLoss: gameState.rivalConsecutiveLoss || 0 } : null
+}
+
+// MONOPOL 증원: 기존 라이벌은 그대로 두고 한 명을 더 붙인다(최대 2명).
+// 예전에는 rivals가 비어 있으면 새 라이벌이 스테이지 라이벌을 대신해 버려서 실제로는 늘 1명이었다.
+export function reinforceRivals(gameState) {
+  const current = gameState.rivals?.length > 0
+    ? gameState.rivals
+    : [getStageRivalState(gameState)].filter(Boolean)
+  if (current.length >= 2) return null
+  const extra = generateNewRival({ ...gameState, rivals: current })
+  return extra ? [...current, extra] : null
+}
+
 export function getNextRival(gameState) {
   const stage = getCurrentStage(gameState.floor)
   const currentId = gameState.rivals?.[0]?.id || stage?.rival

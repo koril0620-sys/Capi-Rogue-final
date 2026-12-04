@@ -1,5 +1,6 @@
 import { calcAllAttractions } from './marketEngine'
 import { calcShare, calcTotalDemand } from './demandEngine'
+import { applyLoyalShare, getLoyalShare, getMarketExpansion } from './marketDynamics'
 import { updateAwareness, updateBrand, getMarketingLimit } from './brandQualityEngine'
 import { updateMomentum } from './momentumEngine'
 import { updateCreditScore } from './creditEngine'
@@ -14,7 +15,7 @@ import {
   checkMarketIntervention,
   checkSpecialAbility,
   checkBossClearCondition,
-  createRivalState,
+  getStageRivalState,
 } from './monopolEngine'
 import { getCurrentStage, isBossStage } from '../constants/monopol'
 import { getCurrentTier } from '../constants/productTiers'
@@ -87,7 +88,22 @@ export function settle(gameState) {
 
   const stateWithEffectiveQuality = { ...state, quality: effectiveQuality }
   const allAttractions = calcAllAttractions(stateWithEffectiveQuality)
-  const { totalDemand, share } = calcTotalDemand(state, allAttractions)
+  const { totalDemand: baseTotalDemand, share: contestedShare } = calcTotalDemand(state, allAttractions)
+  const rivalCount = Math.max(allAttractions.length - 1, 1)
+  const totalDemand = Math.floor(baseTotalDemand * getMarketExpansion(rivalCount))
+  const markup = (state.currentStrategy.price || state.cost * 2) / Math.max(state.cost, 1)
+  const loyalShare = getLoyalShare({
+    rivalCount,
+    prevShare: (state.playerShareHistory || []).at(-1) || 0,
+    quality: effectiveQuality,
+    brand: state.brand,
+    markup,
+    lastMarkup: state.lastMarkup,
+  })
+  const share = applyLoyalShare(contestedShare, loyalShare)
+  state.lastMarkup = markup
+  result.loyalShare = loyalShare
+  result.marketExpansion = getMarketExpansion(rivalCount)
   result.totalDemand = totalDemand
   state.lastTotalDemand = totalDemand
 
@@ -194,22 +210,15 @@ export function settle(gameState) {
   const rivalShareById = new Map(
     allAttractions
       .filter(attraction => attraction.id !== 'player')
-      .map(attraction => [attraction.id, calcShare(attraction.value, attractionValues)]),
+      .map(attraction => [
+        attraction.id,
+        calcShare(attraction.value, attractionValues) * (1 - loyalShare),
+      ]),
   )
   const stage = getCurrentStage(state.floor)
   const activeRivals = Array.isArray(state.rivals) && state.rivals.length > 0
     ? state.rivals
-    : stage
-      ? [createRivalState(stage.rival, state, {
-        capital: state.rivalCapital || undefined,
-        initialCapital: state.rivalInitialCapital > 0
-          ? state.rivalInitialCapital
-          : undefined,
-        price: state.rivalPrice || 10000,
-        cost: state.rivalCost || 3000,
-        quality: state.rivalQuality || 8,
-      })]
-      : []
+    : [getStageRivalState(state)].filter(Boolean)
   const updatedRivals = activeRivals
     .filter(Boolean)
     .map(rival => settleRival(

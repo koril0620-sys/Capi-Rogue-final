@@ -26,7 +26,7 @@ const {
 const { scaleExternalEffect } = await import('../src/logic/advisorEffects')
 const { getRewardGrade, getRewardOptions, applyReward } = await import('../src/logic/rewardEngine')
 const {
-  evaluateRivalPerformance, getNextRival, generateNewRival, getRivalInitialCapital,
+  evaluateRivalPerformance, getNextRival, reinforceRivals, getRivalInitialCapital,
 } = await import('../src/logic/monopolEngine')
 const { getCurrentStage, isNewStage } = await import('../src/constants/monopol')
 const { getCurrentTier, isNewTier } = await import('../src/constants/productTiers')
@@ -153,6 +153,14 @@ function playRun(advisorId, seed) {
     const { updatedState, settlementResult } = settle(state)
     if (!settlementResult.isProfit) globalThis.__simStats.lossTurns++
     globalThis.__simStats.turns++
+    {
+      // 경쟁자 수별 적자율과 점유율 (라이벌 2명이 붙은 구간이 얼마나 힘든지 보기 위함)
+      const rivalCount = Math.max((state.rivals || []).length, 1)
+      const bucket = (globalThis.__simStats.byRivals[rivalCount] ||= { turns: 0, loss: 0, share: 0 })
+      bucket.turns++
+      bucket.loss += settlementResult.isProfit ? 0 : 1
+      bucket.share += settlementResult.shareAfter || 0
+    }
     if (globalThis.__SIM_TRACE) process.stdout.write(`F${state.floor} cap=${Math.round(state.capital/1e4)} hp=${state.health} price=${state.currentStrategy.price} order=${state.currentStrategy.orderAmount} share=${(settlementResult.shareAfter||0).toFixed(2)} dem=${settlementResult.totalDemand} sales=${settlementResult.actualSales} net=${Math.round(settlementResult.netProfit/1e4)} op=${Math.round(settlementResult.operatingCost/1e4)} rivals=${(state.rivals||[]).length} rivalPrice=${state.rivalPrice}\n`)
     state = {
       ...updatedState,
@@ -169,9 +177,9 @@ function playRun(advisorId, seed) {
     if (evalResult?.action === 'replace_rival') {
       const next = getNextRival(state)
       if (next) state.rivals = [next]
-    } else if (evalResult?.action === 'add_rival' && (state.rivals || []).length < 2) {
-      const extra = generateNewRival(state)
-      if (extra) state.rivals = [...(state.rivals || []), extra]
+    } else if (evalResult?.action === 'add_rival') {
+      const reinforced = reinforceRivals(state)
+      if (reinforced) state.rivals = reinforced
     }
 
     const stage = getCurrentStage(state.floor)
@@ -196,7 +204,7 @@ function playRun(advisorId, seed) {
 }
 
 function summarize(advisorId) {
-  globalThis.__simStats = { eventHp: 0, eventHpGain: 0, lossTurns: 0, turns: 0 }
+  globalThis.__simStats = { eventHp: 0, eventHpGain: 0, lossTurns: 0, turns: 0, byRivals: {} }
   const deathFloors = []
   const floors = []
   const results = { clear: 0, bankrupt: 0, health: 0, stuck: 0 }
@@ -225,6 +233,9 @@ function summarize(advisorId) {
     lossTurnRate: `${Math.round((globalThis.__simStats.lossTurns / globalThis.__simStats.turns) * 100)}%`,
     eventHpLossPerRun: (globalThis.__simStats.eventHp / RUNS).toFixed(1),
     eventHpGainPerRun: (globalThis.__simStats.eventHpGain / RUNS).toFixed(1),
+    byRivalCount: Object.entries(globalThis.__simStats.byRivals)
+      .map(([n, b]) => `${n}명: 적자 ${Math.round((b.loss / b.turns) * 100)}% 점유 ${Math.round((b.share / b.turns) * 100)}% (${b.turns}턴)`)
+      .join(' / '),
     deathFloorBuckets: [0, 20, 40, 60, 80, 100].map(lo => `${lo + 1}-${lo + 20}:${deathFloors.filter(f => f > lo && f <= lo + 20).length}`).join(' '),
   }
 }
