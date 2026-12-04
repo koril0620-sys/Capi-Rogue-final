@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
-import { resolveChoice, resolveCashAmount } from '../logic/eventEngine'
+import { resolveCashAmount, resolveEventChoice, applyEventOutcome } from '../logic/eventEngine'
 import { settle } from '../logic/settlementEngine'
 import { saveOnFloorEnter } from '../logic/saveEngine'
 import { getClearGrade } from '../logic/rewardEngine'
 import { saveAchievements } from '../logic/achievementEngine'
 import { playBGM, playSFX } from '../logic/audioEngine'
 import { getCurrentStage, isBossStage } from '../constants/monopol'
+import { scaleExternalEffect } from '../logic/advisorEffects'
 import '../styles/event.css'
 
 export default function EventScreen() {
@@ -20,6 +21,10 @@ export default function EventScreen() {
   const externalEvent = gameState.currentExternalEvent
   const internalEvent = gameState.currentInternalEvent
   const rivalEvent = gameState.currentRivalEvent
+  const internalEventOptions = gameState.internalEventOptions
+  const externalEffect = externalEvent
+    ? scaleExternalEffect(externalEvent.effect, gameState.selectedAdvisor)
+    : null
 
   useEffect(() => {
     playBGM('tension')
@@ -34,8 +39,8 @@ export default function EventScreen() {
     const newEffects = [
       ...(gameState.activeEffects || []),
       {
-        ...externalEvent.effect,
-        remainingTurns: externalEvent.effect.duration || 1,
+        ...externalEffect,
+        remainingTurns: externalEffect.duration || 1,
         source: 'EXTERNAL',
       },
     ]
@@ -88,11 +93,9 @@ export default function EventScreen() {
 
   const handleChoiceConfirmWithChoice = (choice) => {
     if (!choice || !internalEvent) return
-    const outcome = resolveChoice(choice, gameState, gameState.selectedAdvisor)
+    const { outcome, isSuccess } = resolveEventChoice(choice, gameState, gameState.selectedAdvisor)
     setResult({ choice, outcome })
     applyOutcome(outcome)
-    const isSuccess = (typeof outcome.capitalChange === 'string' && outcome.capitalChange.startsWith('+')) ||
-      (!outcome.capitalChange && !outcome.healthChange)
 
     useGameStore.setState(state => ({
       stats: {
@@ -118,48 +121,7 @@ export default function EventScreen() {
   }
 
   const applyOutcome = (outcome) => {
-    const updates = {}
-
-    if (outcome.capitalChange) {
-      const delta = resolveCashAmount(outcome.capitalChange, gameState.capital)
-      updates.capital = gameState.capital + delta
-    }
-    if (outcome.healthChange) {
-      updates.health = Math.min(
-        Math.max((gameState.health || 10) + outcome.healthChange, 0),
-        gameState.maxHealth || 10,
-      )
-    }
-    if (outcome.qualityChange) {
-      updates.quality = Math.max((gameState.quality || 8) + outcome.qualityChange, 0)
-    }
-    if (outcome.brandChange) {
-      updates.brand = Math.max((gameState.brand || 2) + outcome.brandChange, 0)
-    }
-    if (outcome.awarenessChange) {
-      updates.awareness = Math.min(
-        Math.max((gameState.awareness || 10) + outcome.awarenessChange, 0),
-        Math.min(100, (gameState.brand || 2) * 2),
-      )
-    }
-    if (outcome.creditChange) {
-      updates.creditScore = Math.min(
-        Math.max((gameState.creditScore || 70) + outcome.creditChange, 0),
-        100,
-      )
-    }
-    if (outcome.orderCapChange) {
-      updates.orderCap = Math.max((gameState.orderCap || 1000) + outcome.orderCapChange, 100)
-    }
-    if (outcome.costReduction) {
-      updates.costReductionTotal = Math.min(
-        (gameState.costReductionTotal || 0) + outcome.costReduction,
-        0.40,
-      )
-    }
-
-    updates.pendingChainEvent = outcome.chainEventId || null
-
+    const updates = applyEventOutcome(gameState, outcome)
     useGameStore.setState({ ...updates, currentInternalEvent: null })
   }
 
@@ -308,7 +270,8 @@ export default function EventScreen() {
           <div className="cr2-event-title">{externalEvent.title}</div>
           <div className="cr2-event-desc">{externalEvent.description}</div>
           <div className="cr2-event-effect">
-            {formatEffect(externalEvent.effect)}
+            {formatEffect(externalEffect)}
+            {externalEffect !== externalEvent.effect && ' (Gambler ×1.3)'}
           </div>
           <button className="cr2-btn cr2-event-confirm-btn" onClick={handleExternalConfirm}>
             확인
@@ -347,6 +310,37 @@ export default function EventScreen() {
           >
             확인
           </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (internalEvent && internalEventOptions && !result) {
+    return (
+      <div className="cr2-event-screen">
+        <div className="cr2-event-card cr2-event-internal">
+          <div className="cr2-event-badge cr2-badge-internal">GAMBLER 특권</div>
+          <div className="cr2-event-title">이번 달 사건을 고르세요</div>
+          <div className="cr2-event-desc">The Gambler는 카드 2장 중 하나를 골라 승부합니다.</div>
+          <div className="cr2-event-choices">
+            {internalEventOptions.map(option => (
+              <div
+                key={option.id}
+                className="cr2-event-choice cr2-event-pick"
+                onClick={() => {
+                  playSFX('click')
+                  useGameStore.setState({ currentInternalEvent: option, internalEventOptions: null })
+                }}
+              >
+                <div className="cr2-choice-header">
+                  <span className="cr2-choice-label">{getCategoryLabel(option.category)}</span>
+                </div>
+                <div className="cr2-choice-desc">
+                  <b>{option.title}</b> · {option.description}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     )

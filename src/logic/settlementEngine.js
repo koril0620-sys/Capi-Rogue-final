@@ -18,6 +18,8 @@ import {
 } from './monopolEngine'
 import { getCurrentStage, isBossStage } from '../constants/monopol'
 import { getCurrentTier } from '../constants/productTiers'
+import { applyAdvisorOrder, lossHealthDamage } from './advisorEffects'
+import { random } from './rng'
 
 export function settle(gameState) {
   const state = {
@@ -96,7 +98,10 @@ export function settle(gameState) {
 
   const availableCapital = Math.max(state.capital - validMarketing, 0)
   const maxAffordable = Math.floor(availableCapital / Math.max(finalCost, 1))
-  const orderAmount = Math.min(state.currentStrategy.orderAmount || 0, maxAffordable)
+  const orderAmount = Math.min(
+    applyAdvisorOrder(state.currentStrategy.orderAmount || 0, state.selectedAdvisor),
+    maxAffordable,
+  )
   const playerDemand = Math.floor(totalDemand * share)
   const actualSales = Math.min(orderAmount, playerDemand)
   const unitPrice = state.currentStrategy.price || state.cost * 2
@@ -148,7 +153,12 @@ export function settle(gameState) {
   state.creditScore = creditResult.newScore
   result.creditResult = creditResult
 
-  if (!result.isProfit) state.health = Math.max(state.health - 1, 0)
+  if (!result.isProfit) {
+    const roll = state.selectedAdvisor === 'guardian' ? random() : 1
+    const damage = lossHealthDamage(state.selectedAdvisor, roll)
+    result.healthDamageBlocked = damage === 0
+    state.health = Math.max(state.health - damage, 0)
+  }
   state.health = Math.min(
     state.health + autoHealthRecovery(state.floor, state.selectedAdvisor),
     state.maxHealth,
@@ -356,7 +366,7 @@ function updateStats(stats, result, state) {
 export function getMaxOrderAmount(capital, cost, orderCap) {
   const safeCost = Math.max(cost || 3000, 1)
 
-  const capitalBased = Math.floor(capital / safeCost)
+  const capitalBased = Math.max(Math.floor(capital / safeCost), 0)
 
   if (orderCap && orderCap > 0) {
     return Math.min(capitalBased, orderCap)

@@ -8,7 +8,8 @@ import { getLearningGoals } from '../constants/learningGoals'
 import { saveAchievements } from '../logic/achievementEngine'
 import { playSFX, playBGM } from '../logic/audioEngine'
 import { getUpcomingMaturityLoans } from '../logic/loanEngine'
-import { rollInternalEvent } from '../logic/eventEngine'
+import { rollInternalEventOptions } from '../logic/eventEngine'
+import { getNextPhaseHint } from '../logic/econEngine'
 import { requestStrategyAdvice } from '../logic/aiAdvisorEngine'
 import RightPanel from '../components/RightPanel'
 import RivalCapitalBar from '../components/RivalCapitalBar'
@@ -44,6 +45,7 @@ export default function MainScreen() {
   const [learningPopupQueue, setLearningPopupQueue] = useState([])
   const [activeTab, setActiveTab] = useState('sale')
   const [aiStrategyAdvice, setAiStrategyAdvice] = useState(null)
+  const analystHint = getNextPhaseHint(gameState.econPhase, gameState.selectedAdvisor)
   const prevFloorRef = useRef(Math.max((gameState.floor || 1) - 1, 0))
 
   useEffect(() => {
@@ -149,12 +151,13 @@ export default function MainScreen() {
   const handleSettle = async () => {
     playSFX('nextfloor')
 
-    const internalEvent = rollInternalEvent(gameState)
+    const internalOptions = rollInternalEventOptions(gameState)
 
-    if (internalEvent) {
+    if (internalOptions) {
       useGameStore.setState({
         currentExternalEvent: null,
-        currentInternalEvent: internalEvent,
+        currentInternalEvent: internalOptions[0],
+        internalEventOptions: internalOptions.length > 1 ? internalOptions : null,
         currentRivalEvent: null,
         pendingNextFloor: null,
       })
@@ -274,6 +277,14 @@ export default function MainScreen() {
               {getPhaseDesc(gameState.econPhase)}
             </span>
           </div>
+
+          {analystHint && (
+            <div className="cr2-overlay-row">
+              <span className="cr2-overlay-phase-desc" style={{ color: '#4488FF' }}>
+                🔍 Analyst 예측: {analystHint.message}
+              </span>
+            </div>
+          )}
 
           {gameState.activeEffects?.filter(effect => effect.source !== 'MONOPOL').length > 0 && (
             <div className="cr2-overlay-row">

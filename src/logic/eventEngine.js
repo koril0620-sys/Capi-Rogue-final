@@ -1,4 +1,6 @@
 import { random } from './rng'
+import { eventHealthRecovery } from './healthEngine'
+import { adjustEventHealthChange, GAMBLER_GAMBLE_BOOST } from './advisorEffects'
 import { EXTERNAL_EVENTS as BASE_EXTERNAL_EVENTS } from '../constants/events/external'
 import { EXTERNAL_EVENTS_EXTRA } from '../constants/events/externalExtra'
 import { INTERNAL_EVENTS as BASE_INTERNAL_EVENTS, CASH_CONSTANTS } from '../constants/events/internal'
@@ -48,6 +50,17 @@ export function rollInternalEvent(gameState = {}) {
   return eligible[Math.floor(random() * eligible.length)]
 }
 
+// Gambler는 내부 이벤트가 나올 때 카드 2장 중에서 고른다.
+export function rollInternalEventOptions(gameState = {}) {
+  const first = rollInternalEvent(gameState)
+  if (!first) return null
+  if (gameState.selectedAdvisor !== 'gambler' || gameState.pendingChainEvent) return [first]
+
+  const others = getEligibleInternalEvents(gameState).filter(event => event.id !== first.id)
+  if (others.length === 0) return [first]
+  return [first, others[Math.floor(random() * others.length)]]
+}
+
 export function rollRivalEvent(currentRivalTier) {
   if (random() > 0.30) return null
 
@@ -67,8 +80,8 @@ export function resolveChoice(choice, gameState, advisorId) {
   let outcomes = choice.outcome
 
   if (advisorId === 'gambler') {
-    if (choice.type === 'GAMBLE') outcomes = boostProb(outcomes, 0.15)
-    if (choice.type === 'ABSURD') outcomes = boostFirst(outcomes, 0.15)
+    if (choice.type === 'GAMBLE') outcomes = boostProb(outcomes, GAMBLER_GAMBLE_BOOST)
+    if (choice.type === 'ABSURD') outcomes = boostFirst(outcomes, GAMBLER_GAMBLE_BOOST)
   }
 
   if (Array.isArray(outcomes)) {
@@ -84,6 +97,70 @@ export function resolveChoice(choice, gameState, advisorId) {
   }
 
   return outcomes
+}
+
+// 선택지 결과 + 어드바이저 보정(Guardian 이벤트 피해 -1, 조건부 체력 회복)
+export function resolveEventChoice(choice, gameState, advisorId) {
+  const rawOutcome = resolveChoice(choice, gameState, advisorId)
+  const isSuccess = (typeof rawOutcome.capitalChange === 'string' && rawOutcome.capitalChange.startsWith('+')) ||
+    (!rawOutcome.capitalChange && !rawOutcome.healthChange)
+  const isJackpot = choice.type === 'ABSURD' && rawOutcome === choice.outcome?.[0]?.result
+  const recovery = eventHealthRecovery(
+    choice.type,
+    isJackpot ? 'jackpot' : isSuccess ? 'success' : 'fail',
+    advisorId,
+  )
+  const health = (adjustEventHealthChange(rawOutcome.healthChange, advisorId) || 0) + recovery
+  const outcome = { ...rawOutcome }
+  if (health) outcome.healthChange = health
+  else delete outcome.healthChange
+  return { outcome, isSuccess }
+}
+
+// 이벤트 결과를 게임 상태 변경분으로 바꾼다.
+export function applyEventOutcome(gameState, outcome) {
+  const updates = {}
+
+  if (outcome.capitalChange) {
+    const delta = resolveCashAmount(outcome.capitalChange, gameState.capital)
+    updates.capital = gameState.capital + delta
+  }
+  if (outcome.healthChange) {
+    updates.health = Math.min(
+      Math.max((gameState.health || 10) + outcome.healthChange, 0),
+      gameState.maxHealth || 10,
+    )
+  }
+  if (outcome.qualityChange) {
+    updates.quality = Math.max((gameState.quality || 8) + outcome.qualityChange, 0)
+  }
+  if (outcome.brandChange) {
+    updates.brand = Math.max((gameState.brand || 2) + outcome.brandChange, 0)
+  }
+  if (outcome.awarenessChange) {
+    updates.awareness = Math.min(
+      Math.max((gameState.awareness || 10) + outcome.awarenessChange, 0),
+      Math.min(100, (gameState.brand || 2) * 2),
+    )
+  }
+  if (outcome.creditChange) {
+    updates.creditScore = Math.min(
+      Math.max((gameState.creditScore || 70) + outcome.creditChange, 0),
+      100,
+    )
+  }
+  if (outcome.orderCapChange) {
+    updates.orderCap = Math.max((gameState.orderCap || 1000) + outcome.orderCapChange, 100)
+  }
+  if (outcome.costReduction) {
+    updates.costReductionTotal = Math.min(
+      (gameState.costReductionTotal || 0) + outcome.costReduction,
+      0.40,
+    )
+  }
+
+  updates.pendingChainEvent = outcome.chainEventId || null
+  return updates
 }
 
 export function resolveCashAmount(cashKey, capital) {

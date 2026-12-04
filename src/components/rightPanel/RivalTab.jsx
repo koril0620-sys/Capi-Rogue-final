@@ -133,6 +133,18 @@ export function RivalTab({ gameState }) {
         )}
       </div>
 
+      {gameState.selectedAdvisor === 'analyst' && (
+        <div className="cr2-rival-tab-section">
+          <div className="cr2-rival-tab-section-title" style={{ color: '#4488FF' }}>🔍 Analyst 정보</div>
+          <div style={{ fontSize: 9, lineHeight: 1.6 }}>
+            <div>판매가 {(displayedRival.price || gameState.rivalPrice || 0).toLocaleString()}원 · 품질 {displayedRival.quality || gameState.rivalQuality || '-'}</div>
+            <div>지난달 발주 {(displayedRival.orderAmount ?? gameState.rivalOrderAmount ?? 0).toLocaleString()}개</div>
+            <div>지난달 점유율 {Math.round((1 - ((gameState.playerShareHistory || []).at(-1) ?? 0)) * 100)}% (라이벌 합계)</div>
+            <div>연속 적자 {displayedRival.consecutiveLoss || 0}턴</div>
+          </div>
+        </div>
+      )}
+
       <div className="cr2-rival-tab-section">
         <div className="cr2-rival-tab-section-title">특수 능력</div>
         {stage.specialAbility ? (

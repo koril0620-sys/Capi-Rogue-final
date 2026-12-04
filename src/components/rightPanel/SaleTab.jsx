@@ -414,6 +414,9 @@ export function SaleTab({ gameState, setCurrentStrategy }) {
           <span style={{ color: 'var(--cr2-gray)' }}>
             최대 {maxOrder.toLocaleString()}개 (자본 기준)
           </span>
+          {gameState.selectedAdvisor === 'guardian' && (
+            <span style={{ color: 'var(--cr2-gray)' }}>Guardian: 실제 생산 -5%</span>
+          )}
           {myDemand > 0 && (
             <span style={{ color: 'var(--cr2-gold)' }}>
               예상 수요 {myDemand.toLocaleString()}개

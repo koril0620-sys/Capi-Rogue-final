@@ -38,6 +38,18 @@ Supabase 설정이 없어도 게스트 모드로 플레이할 수 있습니다 (
 Supabase Auth 도입 전에 만든 계정은 처음 로그인할 때 자동으로 옮겨집니다
 (옛 비밀번호 확인 → Auth 계정 생성 → 저장 슬롯과 기록 이전).
 
+## 밸런스 시뮬레이터
+
+```bash
+npm run sim                 # 어드바이저별 300판 자동 플레이
+SIM_RUNS=1000 npm run sim   # 판 수 변경
+SIM_POLICY=analyst npm run sim   # 모두 같은 이벤트 선택 성향으로 비교
+SIM_TRACE=raider npm run sim     # 한 판을 층별로 출력
+```
+
+실제 정산·이벤트·보상 로직을 그대로 쓰고, 가격·발주·이벤트 선택만 봇이 대신합니다.
+어드바이저 수치는 `src/logic/advisorEffects.js`에 모여 있습니다.
+
 ## 주요 기능
 
 - 120층(개월) 경영, MONOPOL 라이벌 스테이지, 보스전
