@@ -271,6 +271,46 @@ export function checkRivalBankrupt(rivalState) {
   return rivalState.capital < 0 && (rivalState.consecutiveLoss || 0) >= 4
 }
 
+// 새로 등장하는 라이벌은 앞에서 쓰러진 라이벌보다 자본이 15%씩 더 많다.
+export const ENTRANT_CAPITAL_STEP = 0.15
+
+// 파산한 라이벌은 시장에서 빼고, 남은 라이벌이 없으면 새 경쟁자를 들인다.
+// 새 경쟁자는 아직 만나지 않은 라이벌 중 지금 스테이지 라이벌 이후(더 강한 쪽)에서 고른다.
+export function replaceBankruptRivals(gameState, rivals) {
+  const bankrupt = rivals.filter(checkRivalBankrupt)
+  if (bankrupt.length === 0) return { rivals, bankrupt, entrant: null }
+
+  const survivors = rivals.filter(rival => !checkRivalBankrupt(rival))
+  if (survivors.length > 0) return { rivals: survivors, bankrupt, entrant: null }
+
+  const stage = getCurrentStage(gameState.floor)
+  if (!stage || stage.tier === 'BOSS') return { rivals, bankrupt, entrant: null }
+
+  const usedIds = new Set([
+    ...(gameState.metRivals || []),
+    ...rivals.map(rival => rival.id),
+  ])
+  const stageIndex = Math.max(RIVALS.findIndex(rival => rival.id === stage.rival), 0)
+  const candidates = RIVALS.filter(rival => rival.tier !== 'BOSS')
+  const candidate =
+    candidates.find(rival => RIVALS.indexOf(rival) > stageIndex && !usedIds.has(rival.id)) ||
+    candidates.find(rival => !usedIds.has(rival.id)) ||
+    candidates[Math.min(stageIndex + 1, candidates.length - 1)]
+
+  const entrantCount = (gameState.stageEntrants || 0) + 1
+  const baseCapital = getRivalInitialCapital(gameState.floor, gameState.capital, gameState.difficulty)
+  const capital = Math.floor(
+    Math.max(baseCapital, (gameState.rivalCost || 3000) * 50) * (1 + ENTRANT_CAPITAL_STEP * entrantCount),
+  )
+  const entrant = createRivalState(candidate.id, gameState, {
+    capital,
+    initialCapital: capital,
+    price: Math.floor((gameState.rivalCost || 3000) * candidate.baseStrategy.priceMultiplier),
+    quality: candidate.stats.quality,
+  })
+  return { rivals: entrant ? [entrant] : rivals, bankrupt, entrant }
+}
+
 export function checkSpecialAbility(floor, stageTurn) {
   const stage = getCurrentStage(floor)
   if (!stage?.specialAbility) return null

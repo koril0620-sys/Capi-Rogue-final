@@ -1,4 +1,5 @@
 import { getCurrentStage } from '../../constants/monopol'
+import { getOperatingCost } from '../../logic/difficultyCurve'
 import { CapitalLineChart, RevenueBarChart, ShareDonutChart } from './charts'
 
 export function NextTab({ gameState, onSettle }) {
@@ -11,7 +12,7 @@ export function NextTab({ gameState, onSettle }) {
   const loans = gameState.loans || []
 
   const productionCost = orderAmount * cost * (1 - (gameState.costReductionTotal || 0))
-  const operatingCost = 1500000
+  const operatingCost = getOperatingCost(gameState.floor)
   const interest = loans.reduce((sum, loan) => sum + Math.floor((loan.principal * loan.interestRate) / 12), 0)
   const totalExpense = productionCost + marketingBudget + operatingCost + interest
 

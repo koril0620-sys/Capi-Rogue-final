@@ -4,6 +4,7 @@ import { settle } from '../logic/settlementEngine'
 import { getRivalInitialCapital } from '../logic/monopolEngine'
 import { getCurrentStage, isNewStage } from '../constants/monopol'
 import { getMarketExpansion } from '../logic/marketDynamics'
+import { getOperatingCost } from '../logic/difficultyCurve'
 import { getCurrentTier, isNewTier } from '../constants/productTiers'
 import { getLearningGoals } from '../constants/learningGoals'
 import { saveAchievements } from '../logic/achievementEngine'
@@ -102,6 +103,7 @@ export default function MainScreen() {
             rivalConsecutiveLoss: 0,
             rivalBankrupt: false,
             rivals: [],
+            stageEntrants: 0,
             stageTurn: 1,
             currentStageId: nextStage.id,
           })
@@ -124,7 +126,7 @@ export default function MainScreen() {
           name: tier.name,
           category: tier.category,
           baseCost: tier.baseCost,
-          operatingCost: tier.operatingCost,
+          operatingCost: getOperatingCost(currentFloor),
           baseDemand: tier.baseDemand,
           message: tier.entryMessage,
         })

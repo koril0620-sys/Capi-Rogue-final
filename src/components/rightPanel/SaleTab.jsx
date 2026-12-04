@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getMaxOrderAmount } from '../../logic/settlementEngine'
+import { getOperatingCost } from '../../logic/difficultyCurve'
 import { getCurrentStage } from '../../constants/monopol'
 import { RIVALS } from '../../constants/rivals'
 import { playSFX } from '../../logic/audioEngine'
@@ -89,7 +90,7 @@ export function SaleTab({ gameState, setCurrentStrategy }) {
     }]
   })()
 
-  const fixedCost = 1500000 + (gameState.loans || []).reduce(
+  const fixedCost = getOperatingCost(gameState.floor) + (gameState.loans || []).reduce(
     (sum, loan) => sum + Math.floor(loan.principal * (loan.interestRate || 0.065) / 12),
     0,
   )

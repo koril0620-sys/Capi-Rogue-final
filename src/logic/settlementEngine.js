@@ -1,5 +1,6 @@
 import { calcAllAttractions } from './marketEngine'
 import { calcShare, calcTotalDemand } from './demandEngine'
+import { getOperatingCost } from './difficultyCurve'
 import { applyLoyalShare, getLoyalShare, getMarketExpansion } from './marketDynamics'
 import { updateAwareness, updateBrand, getMarketingLimit } from './brandQualityEngine'
 import { updateMomentum } from './momentumEngine'
@@ -16,8 +17,9 @@ import {
   checkSpecialAbility,
   checkBossClearCondition,
   getStageRivalState,
+  replaceBankruptRivals,
 } from './monopolEngine'
-import { getCurrentStage, isBossStage } from '../constants/monopol'
+import { isBossStage } from '../constants/monopol'
 import { getCurrentTier } from '../constants/productTiers'
 import { applyAdvisorOrder, lossHealthDamage } from './advisorEffects'
 import { random } from './rng'
@@ -124,7 +126,7 @@ export function settle(gameState) {
   const revenue = actualSales * unitPrice
   const totalCost = orderAmount * finalCost
 
-  const totalOperatingCost = currentTier.operatingCost
+  const totalOperatingCost = getOperatingCost(state.floor)
 
   const interestRateBonus = state.activeEffects
     .filter(effect => effect.interestRateChange)
@@ -215,7 +217,6 @@ export function settle(gameState) {
         calcShare(attraction.value, attractionValues) * (1 - loyalShare),
       ]),
   )
-  const stage = getCurrentStage(state.floor)
   const activeRivals = Array.isArray(state.rivals) && state.rivals.length > 0
     ? state.rivals
     : [getStageRivalState(state)].filter(Boolean)
@@ -231,31 +232,48 @@ export function settle(gameState) {
       state,
       rivalShareById.get(rival.id) ?? rival.marketShare ?? null,
     ))
-  const primaryRival = updatedRivals[0] || null
-
-  if (Array.isArray(state.rivals) && state.rivals.length > 0) {
-    state.rivals = updatedRivals
-  }
-
-  state.rivalCapital = primaryRival?.capital ?? 0
-  state.rivalConsecutiveLoss = primaryRival?.consecutiveLoss ?? 0
-  state.rivalNetProfit = updatedRivals.reduce((sum, rival) => sum + (rival.netProfit || 0), 0)
-  state.rivalPrice = primaryRival?.price ?? state.rivalPrice
-  state.rivalQuality = primaryRival?.quality ?? state.rivalQuality
-  state.rivalOrderAmount = primaryRival?.orderAmount ?? 0
-  state.rivalActualSales = primaryRival?.actualSales ?? 0
-  result.rivalNetProfit = state.rivalNetProfit
-  result.rivalBankrupt = updatedRivals.length > 0 && updatedRivals.every(rival => checkRivalBankrupt(rival))
+  const { rivals: nextRivals, bankrupt, entrant } = isBossStage(state.floor)
+    ? { rivals: updatedRivals, bankrupt: [], entrant: null }
+    : replaceBankruptRivals(state, updatedRivals)
+  result.rivalBankrupt = isBossStage(state.floor)
+    ? updatedRivals.length > 0 && updatedRivals.every(rival => checkRivalBankrupt(rival))
+    : bankrupt.length > 0
+  result.bankruptRivalNames = bankrupt.map(rival => rival.name).filter(Boolean)
+  result.newRival = entrant
+    ? { id: entrant.id, name: entrant.name, company: entrant.company, tier: entrant.tier }
+    : null
   state.rivalBankrupt = result.rivalBankrupt
+  result.rivalNetProfit = updatedRivals.reduce((sum, rival) => sum + (rival.netProfit || 0), 0)
 
-  if (result.rivalBankrupt) {
-    const defeatedIds = updatedRivals.map(rival => rival.id).filter(Boolean)
-    if (stage?.rival) defeatedIds.push(stage.rival)
+  if (bankrupt.length > 0) {
+    const defeatedIds = bankrupt.map(rival => rival.id).filter(Boolean)
     const newDefeated = defeatedIds.filter(id => !state.metRivals?.includes(id))
     if (newDefeated.length > 0) {
       state.metRivals = [...(state.metRivals || []), ...newDefeated]
     }
+    state.stats = {
+      ...(state.stats || {}),
+      rivalDominated: (state.stats?.rivalDominated || 0) + bankrupt.length,
+    }
   }
+
+  // 파산·교체가 있었거나 이미 라이벌 목록을 쓰고 있으면 목록을 갱신한다.
+  if ((Array.isArray(state.rivals) && state.rivals.length > 0) || bankrupt.length > 0) {
+    state.rivals = nextRivals
+  }
+  if (entrant) {
+    state.rivalInitialCapital = entrant.initialCapital
+    state.stageEntrants = (state.stageEntrants || 0) + 1
+  }
+
+  const primaryRival = nextRivals[0] || null
+  state.rivalCapital = primaryRival?.capital ?? 0
+  state.rivalConsecutiveLoss = primaryRival?.consecutiveLoss ?? 0
+  state.rivalNetProfit = result.rivalNetProfit
+  state.rivalPrice = primaryRival?.price ?? state.rivalPrice
+  state.rivalQuality = primaryRival?.quality ?? state.rivalQuality
+  state.rivalOrderAmount = primaryRival?.orderAmount ?? 0
+  state.rivalActualSales = primaryRival?.actualSales ?? 0
 
   const intervention = checkMarketIntervention(state.floor, state.stageTurn)
   if (intervention) {
