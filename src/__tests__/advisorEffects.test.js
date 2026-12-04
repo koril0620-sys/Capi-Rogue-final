@@ -84,3 +84,39 @@ describe('market share', () => {
     expect(playerShare(6000, { quality: 20 })).toBeGreaterThan(playerShare(6000, { quality: 5 }))
   })
 })
+
+describe('gamble combo', () => {
+  const win = {
+    type: 'GAMBLE',
+    outcome: [
+      { prob: 0.95, result: { capitalChange: '+MD' } },
+      { prob: 0.05, result: { capitalChange: '-MD' } },
+    ],
+  }
+
+  it('multiplies capital gains by consecutive gamble wins', async () => {
+    const { getGambleComboMultiplier, getOutcomeCapitalDelta } = await import('../logic/eventEngine')
+    expect(getGambleComboMultiplier(0)).toBe(1)
+    expect(getGambleComboMultiplier(2)).toBe(1.5)
+    expect(getGambleComboMultiplier(10)).toBe(2)
+
+    setSeed('combo')
+    const first = resolveEventChoice(win, { capital: 1000000, stats: {} }, 'analyst')
+    expect(first.gambleStreak).toBe(1)
+    expect(first.outcome.capitalMultiplier).toBeUndefined()
+
+    const third = resolveEventChoice(win, { capital: 1000000, stats: { gambleStreak: 2 } }, 'analyst')
+    expect(third.gambleStreak).toBe(3)
+    expect(third.outcome.capitalMultiplier).toBe(1.5)
+    expect(getOutcomeCapitalDelta(third.outcome, 1000000)).toBe(150000)
+    expect(third.outcome.healthChange).toBe(1)
+  })
+
+  it('a safe choice keeps the streak, a failed gamble resets it', () => {
+    setSeed('combo-2')
+    const safe = { type: 'SAFE', outcome: { capitalChange: '-SM' } }
+    expect(resolveEventChoice(safe, { capital: 1000000, stats: { gambleStreak: 2 } }, 'analyst').gambleStreak).toBe(2)
+    const lose = { type: 'GAMBLE', outcome: [{ prob: 0.0001, result: { capitalChange: '+SM' } }, { prob: 0.9999, result: { capitalChange: '-SM' } }] }
+    expect(resolveEventChoice(lose, { capital: 1000000, stats: { gambleStreak: 2 } }, 'analyst').gambleStreak).toBe(0)
+  })
+})

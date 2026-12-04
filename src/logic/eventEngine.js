@@ -76,13 +76,22 @@ export function rollRivalEvent(currentRivalTier) {
   return eligible[Math.floor(random() * eligible.length)]
 }
 
-export function resolveChoice(choice, gameState, advisorId) {
+// 어드바이저 보정이 들어간 결과 목록 (확률 합이 1이 되게 정리)
+export function getChoiceOutcomes(choice, advisorId) {
   let outcomes = choice.outcome
+  if (!Array.isArray(outcomes)) return outcomes
 
   if (advisorId === 'gambler') {
     if (choice.type === 'GAMBLE') outcomes = boostProb(outcomes, GAMBLER_GAMBLE_BOOST)
     if (choice.type === 'ABSURD') outcomes = boostFirst(outcomes, GAMBLER_GAMBLE_BOOST)
   }
+
+  const total = outcomes.reduce((sum, outcome) => sum + outcome.prob, 0)
+  return outcomes.map(outcome => ({ ...outcome, prob: outcome.prob / total }))
+}
+
+export function resolveChoice(choice, gameState, advisorId) {
+  const outcomes = getChoiceOutcomes(choice, advisorId)
 
   if (Array.isArray(outcomes)) {
     const roll = random()
@@ -99,7 +108,16 @@ export function resolveChoice(choice, gameState, advisorId) {
   return outcomes
 }
 
-// 선택지 결과 + 어드바이저 보정(Guardian 이벤트 피해 -1, 조건부 체력 회복)
+export const GAMBLE_COMBO_STEP = 0.25
+export const GAMBLE_COMBO_MAX = 2
+export const GAMBLE_COMBO_HEAL_FROM = 3
+
+// 도박/말도안됨 연속 성공 콤보: 이전 연속 성공 수만큼 자본 이득 배율이 오른다.
+export function getGambleComboMultiplier(streak) {
+  return Math.min(1 + GAMBLE_COMBO_STEP * Math.max(streak || 0, 0), GAMBLE_COMBO_MAX)
+}
+
+// 선택지 결과 + 어드바이저 보정(Guardian 이벤트 피해 -1, 조건부 체력 회복) + 도박 콤보
 export function resolveEventChoice(choice, gameState, advisorId) {
   const rawOutcome = resolveChoice(choice, gameState, advisorId)
   const isSuccess = (typeof rawOutcome.capitalChange === 'string' && rawOutcome.capitalChange.startsWith('+')) ||
@@ -114,7 +132,32 @@ export function resolveEventChoice(choice, gameState, advisorId) {
   const outcome = { ...rawOutcome }
   if (health) outcome.healthChange = health
   else delete outcome.healthChange
-  return { outcome, isSuccess }
+
+  const isRisky = choice.type === 'GAMBLE' || choice.type === 'ABSURD'
+  const prevStreak = gameState.stats?.gambleStreak || 0
+  let gambleStreak = prevStreak
+  if (isRisky) {
+    gambleStreak = isSuccess ? prevStreak + 1 : 0
+    const multiplier = getGambleComboMultiplier(prevStreak)
+    if (isSuccess && multiplier > 1) {
+      outcome.capitalMultiplier = multiplier
+      outcome.gambleCombo = gambleStreak
+    }
+    // 3연속 성공부터는 기세가 올라 체력도 1 회복
+    if (isSuccess && gambleStreak >= GAMBLE_COMBO_HEAL_FROM) {
+      outcome.healthChange = (outcome.healthChange || 0) + 1
+    }
+  }
+
+  return { outcome, isSuccess, gambleStreak }
+}
+
+// 자본 변화량 (콤보 배율은 이득에만 적용)
+export function getOutcomeCapitalDelta(outcome, capital) {
+  if (!outcome.capitalChange) return 0
+  const delta = resolveCashAmount(outcome.capitalChange, capital)
+  if (delta > 0 && outcome.capitalMultiplier) return Math.floor(delta * outcome.capitalMultiplier)
+  return delta
 }
 
 // 이벤트 결과를 게임 상태 변경분으로 바꾼다.
@@ -122,8 +165,7 @@ export function applyEventOutcome(gameState, outcome) {
   const updates = {}
 
   if (outcome.capitalChange) {
-    const delta = resolveCashAmount(outcome.capitalChange, gameState.capital)
-    updates.capital = gameState.capital + delta
+    updates.capital = gameState.capital + getOutcomeCapitalDelta(outcome, gameState.capital)
   }
   if (outcome.healthChange) {
     updates.health = Math.min(
@@ -180,23 +222,18 @@ export function tickActiveEffects(activeEffects) {
     .filter(effect => effect.remainingTurns > 0)
 }
 
+// 첫 번째(좋은) 결과 확률을 boost만큼 올리고, 나머지는 비율대로 줄인다.
 function boostProb(outcomes, boost) {
-  if (!Array.isArray(outcomes)) return outcomes
+  if (!Array.isArray(outcomes) || outcomes.length < 2) return outcomes
+  const first = Math.min(outcomes[0].prob + boost, 0.95)
+  const restTotal = outcomes.slice(1).reduce((sum, outcome) => sum + outcome.prob, 0) || 1
   return outcomes.map((outcome, index) => ({
     ...outcome,
-    prob: index === 0 ? Math.min(outcome.prob + boost, 0.95) : outcome.prob,
+    prob: index === 0 ? first : (outcome.prob / restTotal) * (1 - first),
   }))
 }
 
-function boostFirst(outcomes, boost) {
-  if (!Array.isArray(outcomes)) return outcomes
-  return outcomes.map((outcome, index) => ({
-    ...outcome,
-    prob: index === 0
-      ? Math.min(outcome.prob + boost, 0.95)
-      : Math.max(outcome.prob - boost / (outcomes.length - 1), 0.05),
-  }))
-}
+const boostFirst = boostProb
 
 export function getNextEvent() {
   return null

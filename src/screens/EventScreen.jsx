@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
-import { resolveCashAmount, resolveEventChoice, applyEventOutcome } from '../logic/eventEngine'
+import {
+  resolveEventChoice,
+  applyEventOutcome,
+  getOutcomeCapitalDelta,
+  getChoiceOutcomes,
+  getGambleComboMultiplier,
+} from '../logic/eventEngine'
 import { settle } from '../logic/settlementEngine'
 import { saveOnFloorEnter } from '../logic/saveEngine'
 import { getClearGrade } from '../logic/rewardEngine'
@@ -93,8 +99,8 @@ export default function EventScreen() {
 
   const handleChoiceConfirmWithChoice = (choice) => {
     if (!choice || !internalEvent) return
-    const { outcome, isSuccess } = resolveEventChoice(choice, gameState, gameState.selectedAdvisor)
-    setResult({ choice, outcome })
+    const { outcome, isSuccess, gambleStreak } = resolveEventChoice(choice, gameState, gameState.selectedAdvisor)
+    setResult({ choice, outcome: { ...outcome, shownDelta: getOutcomeCapitalDelta(outcome, gameState.capital) } })
     applyOutcome(outcome)
 
     useGameStore.setState(state => ({
@@ -104,6 +110,8 @@ export default function EventScreen() {
         eventSuccessCount: isSuccess
           ? (state.stats?.eventSuccessCount || 0) + 1
           : state.stats?.eventSuccessCount || 0,
+        gambleStreak,
+        maxGambleStreak: Math.max(state.stats?.maxGambleStreak || 0, gambleStreak),
         absurdStreak: choice.type === 'ABSURD' && isSuccess
           ? (state.stats?.absurdStreak || 0) + 1
           : 0,
@@ -367,7 +375,12 @@ export default function EventScreen() {
                   <span className="cr2-choice-label">
                     {choice.id}. {getChoiceTypeLabel(choice.type)}
                   </span>
-                  <span className="cr2-choice-prob">{getChoiceProb(choice)}</span>
+                  <span className="cr2-choice-prob">
+                    {getChoiceProb(choice, gameState.selectedAdvisor)}
+                    {(choice.type === 'GAMBLE' || choice.type === 'ABSURD') && (gameState.stats?.gambleStreak || 0) > 0 && (
+                      <> · 🔥 콤보 ×{getGambleComboMultiplier(gameState.stats.gambleStreak)}</>
+                    )}
+                  </span>
                 </div>
                 <div className="cr2-choice-desc">{choice.label}</div>
               </div>
@@ -424,8 +437,11 @@ function formatRivalEffect(effect) {
 
 function formatOutcome(outcome, capital) {
   const lines = []
+  if (outcome.gambleCombo) {
+    lines.push(`🔥 도박 ${outcome.gambleCombo}연속 성공! 보상 ×${outcome.capitalMultiplier}`)
+  }
   if (outcome.capitalChange) {
-    const delta = resolveCashAmount(outcome.capitalChange, capital)
+    const delta = outcome.shownDelta ?? getOutcomeCapitalDelta(outcome, capital)
     lines.push(`자본 ${delta > 0 ? '+' : ''}${(delta / 10000).toFixed(0)}만원`)
   }
   if (outcome.healthChange) lines.push(`체력 ${outcome.healthChange > 0 ? '+' : ''}${outcome.healthChange}`)
@@ -461,12 +477,14 @@ function getChoiceTypeLabel(type) {
   return map[type] || type
 }
 
-function getChoiceProb(choice) {
-  if (choice.type === 'SAFE') return '성공 100%'
-  if (choice.type === 'NORMAL') return '성공 70% / 실패 30%'
-  if (choice.type === 'GAMBLE') return '성공 30% / 실패 70%'
-  if (choice.type === 'ABSURD') return '대박 20% / 보통 40% / 손해 40%'
-  return ''
+function getChoiceProb(choice, advisorId) {
+  const outcomes = getChoiceOutcomes(choice, advisorId)
+  if (!Array.isArray(outcomes)) return '확정'
+  const pct = prob => `${Math.round(prob * 100)}%`
+  if (choice.type === 'ABSURD' && outcomes.length >= 3) {
+    return `대박 ${pct(outcomes[0].prob)} / 보통 ${pct(outcomes[1].prob)} / 손해 ${pct(outcomes.slice(2).reduce((a, o) => a + o.prob, 0))}`
+  }
+  return `성공 ${pct(outcomes[0].prob)} / 실패 ${pct(1 - outcomes[0].prob)}`
 }
 
 function phaseKorean(phase) {

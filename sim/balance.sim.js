@@ -141,9 +141,10 @@ function playRun(advisorId, seed) {
     if (options) {
       const event = options[Math.floor(botRandom() * options.length)]
       const choice = pickChoice(event, advisorId)
-      const { outcome } = resolveEventChoice(choice, state, advisorId)
+      const { outcome, gambleStreak } = resolveEventChoice(choice, state, advisorId)
       const before = state.health
-      state = { ...state, ...applyEventOutcome(state, outcome) }
+      state = { ...state, ...applyEventOutcome(state, outcome), stats: { ...state.stats, gambleStreak } }
+      globalThis.__simStats.maxCombo = Math.max(globalThis.__simStats.maxCombo || 0, gambleStreak)
       globalThis.__simStats.eventHp += Math.min(state.health - before, 0)
       globalThis.__simStats.eventHpGain += Math.max(state.health - before, 0)
       if (state.health <= 0) return { floor: state.floor, result: 'health' }

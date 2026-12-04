@@ -33,7 +33,7 @@ export const INTERNAL_EVENTS_EXTRA = [
         type: 'GAMBLE',
         outcome: [
           { prob: 0.40, result: { capitalChange: '+LG', brandChange: 2, awarenessChange: 10 } },
-          { prob: 0.60, result: { capitalChange: '-MD', brandChange: -1 } },
+          { prob: 0.60, result: { capitalChange: '-SM', brandChange: -1 } },
         ],
       },
     ],
@@ -65,8 +65,8 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '대규모 구조조정',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.35, result: { capitalChange: '+MD', qualityChange: -1 } },
-          { prob: 0.65, result: { capitalChange: '+SM', qualityChange: -3, brandChange: -4, healthChange: -1 } },
+          { prob: 0.35, result: { capitalChange: '+LG', qualityChange: -1 } },
+          { prob: 0.65, result: { capitalChange: '+SM', qualityChange: -3, brandChange: -2 } },
         ],
       },
     ],
@@ -134,7 +134,7 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '무시한다',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.40, result: { capitalChange: 0 } },
+          { prob: 0.40, result: { capitalChange: '+SM' } },
           { prob: 0.60, result: { awarenessChange: -10, brandChange: -1 } },
         ],
       },
@@ -219,8 +219,8 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '모르쇠',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.30, result: { capitalChange: 0 } },
-          { prob: 0.70, result: { capitalChange: '-SM', brandChange: -3, chainEventId: 'I15_2' } },
+          { prob: 0.30, result: { capitalChange: '+SM' } },
+          { prob: 0.70, result: { capitalChange: '-SM', brandChange: -2, chainEventId: 'I15_2' } },
         ],
       },
     ],
@@ -243,8 +243,8 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '법무팀으로 맞대응',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.35, result: { capitalChange: '-SM' } },
-          { prob: 0.65, result: { capitalChange: '-LG', brandChange: -4, creditChange: -5, healthChange: -1 } },
+          { prob: 0.35, result: { capitalChange: '+MD', brandChange: 1 } },
+          { prob: 0.65, result: { capitalChange: '-LG', brandChange: -2, creditChange: -3 } },
         ],
       },
     ],
@@ -261,7 +261,7 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '인수한다',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.50, result: { capitalChange: '-LG', qualityChange: 2, chainEventId: 'I16_2' } },
+          { prob: 0.50, result: { capitalChange: '-MD', qualityChange: 3, chainEventId: 'I16_2' } },
           { prob: 0.50, result: { capitalChange: '-LG', qualityChange: 1 } },
         ],
       },
@@ -358,7 +358,7 @@ export const INTERNAL_EVENTS_EXTRA = [
         type: 'GAMBLE',
         outcome: [
           { prob: 0.45, result: { capitalChange: '+LG', brandChange: 2, orderCapChange: 300 } },
-          { prob: 0.55, result: { capitalChange: '-MD', creditChange: -2 } },
+          { prob: 0.55, result: { capitalChange: '-SM', creditChange: -1 } },
         ],
       },
       {
@@ -396,7 +396,7 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '동결',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.30, result: { capitalChange: '+SM' } },
+          { prob: 0.30, result: { capitalChange: '+MD' } },
           { prob: 0.70, result: { capitalChange: 0, chainEventId: 'I19_2' } },
         ],
       },
@@ -420,8 +420,8 @@ export const INTERNAL_EVENTS_EXTRA = [
         label: '버티기',
         type: 'GAMBLE',
         outcome: [
-          { prob: 0.40, result: { capitalChange: '-SM', orderCapChange: -200 } },
-          { prob: 0.60, result: { capitalChange: '-LG', orderCapChange: -300, brandChange: -3, healthChange: -1 } },
+          { prob: 0.40, result: { capitalChange: 0, orderCapChange: -100 } },
+          { prob: 0.60, result: { capitalChange: '-LG', orderCapChange: -300, brandChange: -2 } },
         ],
       },
     ],
