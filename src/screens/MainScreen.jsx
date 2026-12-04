@@ -3,6 +3,7 @@ import { useGameStore } from '../store/useGameStore'
 import { settle } from '../logic/settlementEngine'
 import { getRivalInitialCapital } from '../logic/monopolEngine'
 import { getCurrentStage, isNewStage } from '../constants/monopol'
+import { getMarketExpansion } from '../logic/marketDynamics'
 import { getCurrentTier, isNewTier } from '../constants/productTiers'
 import { getLearningGoals } from '../constants/learningGoals'
 import { saveAchievements } from '../logic/achievementEngine'
@@ -362,7 +363,8 @@ export default function MainScreen() {
                 {(() => {
                   const totalDemand = Math.floor(
                     getCurrentTier(gameState.floor).baseDemand
-                      * getDemandMultiplier(gameState.econPhase),
+                      * getDemandMultiplier(gameState.econPhase)
+                      * getMarketExpansion(Math.max(gameState.rivals?.length || 0, 1)),
                   )
                   return (
                     <>
