@@ -53,7 +53,7 @@ export function calcTotalDemand(gameState, allAttractions) {
 
   const totalDemand = groups.reduce((sum, group) => {
     const groupRatio = consumerRatio[group]
-    const random = 0.9 + Math.random() * 0.2
+    const random = 0.9 + random() * 0.2
 
     return sum + Math.floor(
       tierBaseDemand

@@ -19,6 +19,8 @@ const EndingScreen = lazy(() => import('./screens/EndingScreen'))
 const BossScreen = lazy(() => import('./screens/BossScreen'))
 const AchievementScreen = lazy(() => import('./screens/AchievementScreen'))
 const EconomyDictionary = lazy(() => import('./screens/EconomyDictionary'))
+const MetaShopScreen = lazy(() => import('./screens/MetaShopScreen'))
+const LeaderboardScreen = lazy(() => import('./screens/LeaderboardScreen'))
 import PauseMenu from './components/menus/PauseMenu'
 const GameSettings = lazy(() => import('./components/menus/GameSettings'))
 const PlayRecord = lazy(() => import('./components/menus/PlayRecord'))
@@ -84,6 +86,8 @@ export default function App() {
     playRecord: <PlayRecord />,
     advisorInfo: <AdvisorInfo />,
     rivalDex: <RivalDex />,
+    metaShop: <MetaShopScreen />,
+    leaderboard: <LeaderboardScreen />,
   }
 
   return (

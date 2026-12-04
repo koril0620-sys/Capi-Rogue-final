@@ -1,3 +1,4 @@
+import { random } from './rng'
 import {
   RAIDER_MESSAGES,
   GUARDIAN_MESSAGES,
@@ -149,7 +150,7 @@ function generateAnalystReport(gameState, result) {
   }
 
   const rivalHint = ANALYST_MESSAGES.rivalHint[
-    Math.floor(Math.random() * ANALYST_MESSAGES.rivalHint.length)
+    Math.floor(random() * ANALYST_MESSAGES.rivalHint.length)
   ]
   const stage = getCurrentStage(gameState.floor)
   if (stage) {
@@ -218,7 +219,7 @@ function collectRisks(gameState, result) {
 }
 
 function pick(arr) {
-  return arr[Math.floor(Math.random() * arr.length)]
+  return arr[Math.floor(random() * arr.length)]
 }
 
 export function buildReport() {

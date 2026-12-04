@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { useRunReward } from '../logic/useRunReward'
+import '../styles/meta.css'
 import { saveRecord } from '../logic/saveEngine'
 import { getCurrentStage } from '../constants/monopol'
 import { RIVALS } from '../constants/rivals'
@@ -64,6 +66,8 @@ export default function GameOverScreen() {
     })
     setSaved(true)
   }
+
+  const earnedPoints = useRunReward('BANKRUPT')
 
   const handleRetry = () => {
     playSFX('click')
@@ -178,6 +182,10 @@ export default function GameOverScreen() {
               </span>
             </div>
           </div>
+
+          {earnedPoints > 0 && (
+            <div className="cr2-meta-earned">+{earnedPoints} 캐피 포인트 획득! 타이틀의 성장 메뉴에서 영구 강화를 살 수 있어요.</div>
+          )}
 
           <div className="cr2-gameover-btns">
             {!saved && gameState.playerId && (

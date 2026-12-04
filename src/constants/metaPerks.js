@@ -1,0 +1,55 @@
+// 판이 끝나도 남는 영구 강화. 캐피 포인트(CP)로 산다.
+export const META_PERKS = [
+  {
+    id: 'seed_money',
+    name: '시드머니',
+    description: '시작 자본 +50만원',
+    maxLevel: 3,
+    costs: [3, 6, 10],
+    apply: (run, level) => ({ ...run, capital: run.capital + 500000 * level }),
+  },
+  {
+    id: 'stamina',
+    name: '강철 멘탈',
+    description: '최대 체력 +1',
+    maxLevel: 2,
+    costs: [5, 10],
+    apply: (run, level) => ({ ...run, maxHealth: run.maxHealth + level }),
+  },
+  {
+    id: 'credit',
+    name: '신용 우대',
+    description: '시작 신용점수 +5',
+    maxLevel: 2,
+    costs: [3, 6],
+    apply: (run, level) => ({ ...run, creditScore: Math.min(run.creditScore + 5 * level, 100) }),
+  },
+  {
+    id: 'brand',
+    name: '브랜드 유산',
+    description: '시작 브랜드 +1, 인지도 +5',
+    maxLevel: 2,
+    costs: [4, 8],
+    apply: (run, level) => ({
+      ...run,
+      brand: run.brand + level,
+      awareness: run.awareness + 5 * level,
+    }),
+  },
+  {
+    id: 'quality',
+    name: '장인 정신',
+    description: '시작 품질 +1',
+    maxLevel: 2,
+    costs: [4, 8],
+    apply: (run, level) => ({ ...run, quality: run.quality + level }),
+  },
+  {
+    id: 'cost',
+    name: '공급망 노하우',
+    description: '시작 원가 -100원',
+    maxLevel: 3,
+    costs: [4, 7, 12],
+    apply: (run, level) => ({ ...run, cost: run.cost - 100 * level }),
+  },
+]

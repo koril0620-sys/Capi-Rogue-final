@@ -1,0 +1,93 @@
+// 추가 외부 이벤트 (경기 흐름에 영향을 주는 거시 경제 사건)
+export const EXTERNAL_EVENTS_EXTRA = [
+  {
+    id: 'E11',
+    title: '최저임금 인상',
+    category: 'POLICY',
+    description: '최저임금이 크게 올랐다. 인건비가 늘지만 가계 소득도 늘어난다.',
+    effect: {
+      costMultiplier: 1.08,
+      demandMultiplier: 1.05,
+      duration: 3,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_stable-D4DcCLDr.jpg',
+  },
+  {
+    id: 'E12',
+    title: '수입 관세 인상',
+    category: 'TRADE',
+    description: '정부가 수입품에 관세를 매기기 시작했다. 수입 원자재 가격이 오르지만 국산품 수요가 늘었다.',
+    effect: {
+      costMultiplier: 1.10,
+      demandMultiplier: 1.08,
+      duration: 3,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_stable-D4DcCLDr.jpg',
+  },
+  {
+    id: 'E13',
+    title: '자유무역협정 체결',
+    category: 'TRADE',
+    description: '새 FTA로 원자재 관세가 사라졌다. 원가는 낮아지지만 해외 경쟁품도 들어온다.',
+    effect: {
+      costMultiplier: 0.90,
+      demandMultiplier: 0.95,
+      duration: 3,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_growth-BN5UHyVn.jpg',
+  },
+  {
+    id: 'E14',
+    title: '물가 급등 (인플레이션)',
+    category: 'FINANCE',
+    description: '물가가 빠르게 오르고 있다. 원가가 오르고 실질 구매력이 떨어진다.',
+    effect: {
+      costMultiplier: 1.12,
+      demandMultiplier: 0.92,
+      interestRateChange: 0.01,
+      duration: 3,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_contraction-CbRrs-qy.jpg',
+  },
+  {
+    id: 'E15',
+    title: '신기술 붐',
+    category: 'MARKET',
+    description: '새로운 기술 트렌드가 시장을 달군다. 소비자들이 지갑을 연다.',
+    effect: {
+      demandMultiplier: 1.20,
+      duration: 2,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_boom-BqFLGgpW.jpg',
+  },
+  {
+    id: 'E16',
+    title: '물류 대란',
+    category: 'SUPPLY',
+    description: '항만 파업과 운임 폭등으로 물류가 마비됐다. 운송비가 크게 올랐다.',
+    effect: {
+      costMultiplier: 1.15,
+      duration: 2,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_recession-CCyrxX4k.jpg',
+  },
+  {
+    id: 'E17',
+    title: '신용 등급 상향 (국가)',
+    category: 'FINANCE',
+    description: '국가 신용 등급이 올랐다. 금융 시장이 안정되고 대출 조건이 좋아진다.',
+    effect: {
+      interestRateChange: -0.005,
+      creditScoreChange: 2,
+      duration: 3,
+      source: 'EXTERNAL',
+    },
+    backgroundImage: '/assets/bg_phase_growth-BN5UHyVn.jpg',
+  },
+]

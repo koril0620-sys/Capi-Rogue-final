@@ -1,3 +1,4 @@
+import { random } from './rng'
 export function getMaxHealth(advisorId) {
   return advisorId === 'raider' ? 8 : 10
 }
@@ -41,7 +42,7 @@ export function rewardHealthRecovery(grade, maxHealth, currentHealth) {
 export function eventHealthRecovery(choiceType, result, advisorId) {
   if (advisorId === 'raider' && choiceType === 'GAMBLE' && result === 'success') return 1
   if (advisorId === 'guardian' && choiceType === 'SAFE') {
-    return Math.random() < 0.3 ? 1 : 0
+    return random() < 0.3 ? 1 : 0
   }
   if (advisorId === 'analyst' && result === 'rivalPredictionCorrect') return 1
   if (advisorId === 'gambler' && choiceType === 'ABSURD' && result === 'jackpot') return 2

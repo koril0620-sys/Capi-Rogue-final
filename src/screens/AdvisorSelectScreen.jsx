@@ -16,15 +16,8 @@ export default function AdvisorSelectScreen() {
   const handleStart = () => {
     if (!selected) return
     setSelectedAdvisor(selected)
-    const state = useGameStore.getState()
-    if (state.playerId) {
-      setCurrentScreen('slotSelect')
-    } else {
-      state.setCurrentSlot(1)
-      state.resetGame(selected, state.playerProfile, 1)
-      const tutorialEnabled = state.settings?.tutorial !== false
-      setCurrentScreen(tutorialEnabled ? 'tutorialSlide' : 'main')
-    }
+    useGameStore.getState().setPreviousScreen('advisorSelect')
+    setCurrentScreen('slotSelect')
   }
 
   const selectedAdvisor = ADVISORS.find(advisor => advisor.id === selected) || ADVISORS[0]

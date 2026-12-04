@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { loadSaveSlot, loadSaveSlots } from '../logic/saveEngine'
 import { playSFX } from '../logic/audioEngine'
+import { setSeed } from '../logic/rng'
 
 export default function SlotSelectScreen() {
   const setCurrentScreen = useGameStore(state => state.setCurrentScreen)
@@ -12,7 +13,7 @@ export default function SlotSelectScreen() {
   const selectedAdvisor = useGameStore(state => state.selectedAdvisor)
   const [slots, setSlots] = useState([])
   const [confirmSlot, setConfirmSlot] = useState(null)
-  const [loading, setLoading] = useState(Boolean(playerId))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const previousScreen = useGameStore.getState().previousScreen
@@ -25,8 +26,6 @@ export default function SlotSelectScreen() {
   }, [playerId, playerProfile, selectedAdvisor, setCurrentScreen])
 
   useEffect(() => {
-    if (!playerId) return undefined
-
     let ignore = false
 
     loadSaveSlots(playerId).then(data => {
@@ -70,8 +69,6 @@ export default function SlotSelectScreen() {
   }
 
   const handleContinue = async (slotNumber) => {
-    if (!playerId) return
-
     const savedState = await loadSaveSlot(playerId, slotNumber)
     if (!savedState) return
 
@@ -79,6 +76,8 @@ export default function SlotSelectScreen() {
     delete pureState.setCurrentScreen
     delete pureState.setIsPaused
     delete pureState.resetGame
+    setSeed(pureState.runSeed || null, pureState.rngCallCount || 0)
+    delete pureState.rngCallCount
 
     useGameStore.setState({
       ...pureState,
@@ -106,6 +105,9 @@ export default function SlotSelectScreen() {
   return (
     <div className="cr2-slot-screen">
       <div className="cr2-slot-title">저장 슬롯을 선택하세요</div>
+      {!playerId && (
+        <div className="cr2-slot-guest-note">게스트 진행은 이 브라우저에만 저장됩니다.</div>
+      )}
 
       <div className="cr2-slot-list">
         {[1, 2, 3, 4, 5].map(slotNumber => {
@@ -123,7 +125,13 @@ export default function SlotSelectScreen() {
               {slotData ? (
                 <div className="cr2-slot-info">
                   <div className="cr2-slot-company">{gameState?.playerProfile?.company || '???'}</div>
-                  <div className="cr2-slot-floor">Floor {gameState?.floor || '?'} / 120</div>
+                  <div className="cr2-slot-floor">
+                    Floor {gameState?.floor || '?'} / 120
+                    {gameState?.difficulty && gameState.difficulty !== 'normal' && (
+                      <span className="cr2-slot-tag">{gameState.difficulty === 'hard' ? '어려움' : '쉬움'}</span>
+                    )}
+                    {gameState?.runSeed && <span className="cr2-slot-tag">시드</span>}
+                  </div>
                   <div className="cr2-slot-capital">
                     {gameState?.capital ? `${Math.floor(gameState.capital / 10000)}만원` : '???'}
                   </div>

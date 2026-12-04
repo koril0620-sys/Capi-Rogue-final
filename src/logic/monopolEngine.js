@@ -1,3 +1,4 @@
+import { getDifficulty } from '../constants/difficulty'
 import { getCurrentStage } from '../constants/monopol'
 import { RIVALS } from '../constants/rivals'
 import { ECO_PHASES } from '../constants/economy'
@@ -25,11 +26,11 @@ const MARKETING_BUDGET_MAP = {
   MAX: 0.15,
 }
 
-export function getRivalInitialCapital(floor, playerCapital) {
+export function getRivalInitialCapital(floor, playerCapital, difficulty = 'normal') {
   const stage = getCurrentStage(floor)
   if (!stage) return 0
   if (stage.capitalMultiplier === Infinity) return Infinity
-  return Math.floor(playerCapital * stage.capitalMultiplier)
+  return Math.floor(playerCapital * stage.capitalMultiplier * getDifficulty(difficulty).rivalCapitalMultiplier)
 }
 
 export function evaluateRivalPerformance(gameState) {

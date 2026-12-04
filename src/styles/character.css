@@ -84,3 +84,36 @@
   left: 16px;
   font-size: 10px;
 }
+
+.cr2-character-card {
+  max-height: 700px;
+  overflow-y: auto;
+}
+
+.cr2-option-row {
+  display: flex;
+  gap: 8px;
+}
+
+.cr2-option-btn {
+  flex: 1;
+  background: transparent;
+  border: 2px solid var(--cr2-green);
+  color: var(--cr2-green);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+
+.cr2-option-btn.cr2-selected {
+  border-color: var(--cr2-lime);
+  color: var(--cr2-bg);
+  background: var(--cr2-lime);
+}
+
+.cr2-option-desc {
+  font-size: 10px;
+  color: var(--cr2-gold);
+  line-height: 1.6;
+}

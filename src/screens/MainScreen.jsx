@@ -76,7 +76,7 @@ export default function MainScreen() {
       if (isNewStage(prevFloor, currentFloor) || (prevFloor === 0 && currentFloor === 1)) {
         const nextStage = getCurrentStage(currentFloor)
         if (nextStage) {
-          const rivalCapital = getRivalInitialCapital(currentFloor, gameState.capital)
+          const rivalCapital = getRivalInitialCapital(currentFloor, gameState.capital, gameState.difficulty)
           setRivalState({
             rivalCapital,
             rivalInitialCapital: rivalCapital,
@@ -123,6 +123,7 @@ export default function MainScreen() {
     })
   }, [
     gameState.capital,
+    gameState.difficulty,
     gameState.econPhase,
     gameState.floor,
     gameState.settings?.tutorial,

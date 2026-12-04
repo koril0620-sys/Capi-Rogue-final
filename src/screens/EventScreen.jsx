@@ -91,7 +91,7 @@ export default function EventScreen() {
     const outcome = resolveChoice(choice, gameState, gameState.selectedAdvisor)
     setResult({ choice, outcome })
     applyOutcome(outcome)
-    const isSuccess = outcome.capitalChange?.startsWith('+') ||
+    const isSuccess = (typeof outcome.capitalChange === 'string' && outcome.capitalChange.startsWith('+')) ||
       (!outcome.capitalChange && !outcome.healthChange)
 
     useGameStore.setState(state => ({
@@ -157,6 +157,8 @@ export default function EventScreen() {
         0.40,
       )
     }
+
+    updates.pendingChainEvent = outcome.chainEventId || null
 
     useGameStore.setState({ ...updates, currentInternalEvent: null })
   }
@@ -418,7 +420,10 @@ function formatRivalEffect(effect) {
   if (effect.rivalAwarenessBoost) lines.push(`라이벌 인지도 +${effect.rivalAwarenessBoost}%`)
   if (effect.rivalQualityBoost) lines.push(`라이벌 품질 +${effect.rivalQualityBoost}`)
   if (effect.demandMultiplier) lines.push(`수요 ${((effect.demandMultiplier - 1) * 100).toFixed(0)}%`)
-  if (effect.costMultiplier) lines.push(`원가 +${((effect.costMultiplier - 1) * 100).toFixed(0)}%`)
+  if (effect.costMultiplier) {
+    const pct = ((effect.costMultiplier - 1) * 100).toFixed(0)
+    lines.push(`원가 ${pct > 0 ? '+' : ''}${pct}%`)
+  }
   if (effect.duration) lines.push(`${effect.duration}턴 지속`)
   return lines.join(' / ')
 }
@@ -433,17 +438,27 @@ function formatOutcome(outcome, capital) {
   if (outcome.qualityChange) lines.push(`품질 ${outcome.qualityChange > 0 ? '+' : ''}${outcome.qualityChange}`)
   if (outcome.brandChange) lines.push(`브랜드 ${outcome.brandChange > 0 ? '+' : ''}${outcome.brandChange}`)
   if (outcome.creditChange) lines.push(`신용점수 ${outcome.creditChange > 0 ? '+' : ''}${outcome.creditChange}`)
+  if (outcome.awarenessChange) lines.push(`인지도 ${outcome.awarenessChange > 0 ? '+' : ''}${outcome.awarenessChange}`)
+  if (outcome.orderCapChange) lines.push(`최대 발주 ${outcome.orderCapChange > 0 ? '+' : ''}${outcome.orderCapChange}개`)
   if (outcome.costReduction) lines.push(`원가 절감 +${(outcome.costReduction * 100).toFixed(1)}%`)
+  if (outcome.chainEventId) lines.push('⚠ 다음 달 후속 사건 발생')
   return lines.length > 0 ? lines.join(' / ') : '변화 없음'
 }
 
 function getResultType(outcome) {
-  if (!outcome.capitalChange) return 'cr2-neutral'
+  if (typeof outcome.capitalChange !== 'string') return 'cr2-neutral'
   return outcome.capitalChange.startsWith('+') ? 'cr2-positive' : 'cr2-negative'
 }
 
 function getCategoryLabel(category) {
-  const map = { PRODUCTION: '생산/품질', HR: '인사/조직', MARKETING: '마케팅/브랜드', FINANCE: '재무/기회' }
+  const map = {
+    PRODUCTION: '생산/품질',
+    HR: '인사/조직',
+    MARKETING: '마케팅/브랜드',
+    FINANCE: '재무/기회',
+    MARKET: '시장/수요',
+    PR: '평판/사회',
+  }
   return map[category] || category
 }
 
