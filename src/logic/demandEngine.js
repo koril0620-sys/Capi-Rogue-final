@@ -1,3 +1,4 @@
+import { random } from './rng'
 import { ECO_PHASES } from '../constants/economy'
 import { getCurrentTier } from '../constants/productTiers'
 
@@ -53,14 +54,14 @@ export function calcTotalDemand(gameState, allAttractions) {
 
   const totalDemand = groups.reduce((sum, group) => {
     const groupRatio = consumerRatio[group]
-    const random = 0.9 + random() * 0.2
+    const noise = 0.9 + random() * 0.2
 
     return sum + Math.floor(
       tierBaseDemand
         * phase.demandMultiplier
         * groupRatio
         * momentumMultiplier
-        * random,
+        * noise,
     )
   }, 0)
 
