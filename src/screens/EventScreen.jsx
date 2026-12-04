@@ -48,6 +48,7 @@ export default function EventScreen() {
         ...externalEffect,
         remainingTurns: externalEffect.duration || 1,
         source: 'EXTERNAL',
+        title: externalEvent.title,
       },
     ]
     useGameStore.setState({ activeEffects: newEffects, currentExternalEvent: null })
@@ -71,6 +72,7 @@ export default function EventScreen() {
         ...rivalEvent.effect,
         remainingTurns: rivalEvent.effect.duration || 1,
         source: 'RIVAL',
+        title: rivalEvent.title,
       },
     ]
 

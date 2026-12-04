@@ -167,6 +167,13 @@ export async function deleteSaveSlot(userId, slotNumber) {
   }
 }
 
+// 게임 오버나 엔딩에 도달한 판은 이어하기로 되살릴 수 없도록 슬롯을 비운다.
+export async function clearFinishedRunSlot(gameState = useGameStore.getState()) {
+  const { playerId, currentSlot } = gameState
+  if (!currentSlot) return false
+  return deleteSaveSlot(playerId || null, currentSlot)
+}
+
 export async function saveRecord(userId, recordData) {
   if (!supabase) return false
 

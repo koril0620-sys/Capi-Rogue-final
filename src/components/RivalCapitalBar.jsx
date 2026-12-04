@@ -57,7 +57,11 @@ export default function RivalCapitalBar() {
             {Math.abs(gameState.rivalNetProfit / 10000).toFixed(0)}만원
           </span>
         )}
-        {turnsLeft !== null && turnsLeft <= 10 && (
+        {gameState.rivalCapital < 0 ? (
+          <span className="cr2-positive">
+            &nbsp;자본 잠식 · 적자 {gameState.rivalConsecutiveLoss || 0}/4턴
+          </span>
+        ) : turnsLeft !== null && turnsLeft > 0 && turnsLeft <= 10 && (
           <span className="cr2-positive">
             &nbsp;파산까지 약 {turnsLeft}턴
           </span>

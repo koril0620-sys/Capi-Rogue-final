@@ -80,6 +80,9 @@ export function getStrategyWarning(gameState) {
   const margin = price - cost
   const breakeven = margin > 0 ? Math.ceil(totalFixedCost / margin) : null
 
+  if (capital <= 0) {
+    return '⚠️ 자본이 바닥나 이번 달 생산을 못 합니다. 운영 탭에서 대출을 받아 버티세요.'
+  }
   if (!price) return '가격을 설정하세요.'
   if (price < cost) return '⚠️ 판매가가 원가보다 낮습니다. 팔수록 손해입니다.'
   if (price < cost * 1.1) return '⚠️ 마진이 너무 낮습니다. 운영비(150만원)를 감당하기 어렵습니다.'
