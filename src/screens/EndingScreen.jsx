@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { useRunReward } from '../logic/useRunReward'
 import '../styles/meta.css'
-import { saveRecord } from '../logic/saveEngine'
+import { clearFinishedRunSlot, saveRecord } from '../logic/saveEngine'
 import { getClearGrade } from '../logic/rewardEngine'
 import { getGrade } from '../logic/creditEngine'
 import { playBGM, playSFX } from '../logic/audioEngine'
@@ -50,6 +50,7 @@ export default function EndingScreen() {
 
   useEffect(() => {
     playBGM('boom')
+    clearFinishedRunSlot(useGameStore.getState())
   }, [])
 
   useEffect(() => {

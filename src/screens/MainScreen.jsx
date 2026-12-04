@@ -229,6 +229,13 @@ export default function MainScreen() {
   const monopolEffect = gameState.activeEffects?.find(effect => effect.source === 'MONOPOL')
   const hasMonopolBar = stage && gameState.rivalCapital !== 0
   const monopolOffset = hasMonopolBar ? 52 : 0
+  // 제목이 없는 효과(보상 등)도 빈칸 대신 남은 턴과 함께 보여준다.
+  const activeEffectLabels = (gameState.activeEffects || [])
+    .filter(effect => effect.source !== 'MONOPOL')
+    .map(effect => {
+      const label = effect.title || (effect.type === 'COST_MULTIPLIER' ? '원가 절감' : '진행 중 효과')
+      return effect.remainingTurns > 0 ? `${label} ${effect.remainingTurns}턴` : label
+    })
 
   return (
     <div className="cr2-main-screen">
@@ -288,17 +295,14 @@ export default function MainScreen() {
                 </div>
               )}
 
-              {gameState.activeEffects?.filter(effect => effect.source !== 'MONOPOL').length > 0 && (
+              {activeEffectLabels.length > 0 && (
                 <div className="cr2-overlay-row">
                   <span style={{
                     fontSize: '8px',
                     color: 'var(--cr2-red)',
                     fontFamily: "'Noto Sans KR', sans-serif",
                   }}>
-                    ⚠️ {gameState.activeEffects
-                      .filter(effect => effect.source !== 'MONOPOL')
-                      .map(effect => effect.title || effect.type)
-                      .join(' · ')}
+                    ⚠️ {activeEffectLabels.join(' · ')}
                   </span>
                 </div>
               )}

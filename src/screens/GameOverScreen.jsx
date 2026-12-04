@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { useRunReward } from '../logic/useRunReward'
 import '../styles/meta.css'
-import { saveRecord } from '../logic/saveEngine'
+import { clearFinishedRunSlot, saveRecord } from '../logic/saveEngine'
 import { getCurrentStage } from '../constants/monopol'
 import { RIVALS } from '../constants/rivals'
 import { getGrade } from '../logic/creditEngine'
@@ -22,6 +22,7 @@ export default function GameOverScreen() {
 
   useEffect(() => {
     playBGM('recession')
+    clearFinishedRunSlot(useGameStore.getState())
   }, [])
 
   useEffect(() => {
