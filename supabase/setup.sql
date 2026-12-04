@@ -71,7 +71,6 @@ alter table public.save_slots enable row level security;
 alter table public.records enable row level security;
 
 drop policy if exists "본인 계정 접근" on public.player_accounts;
-drop policy if exists "본인 저장 데이터 접근" on public.game_saves;
 drop policy if exists "본인 기록 접근" on public.records;
 drop policy if exists "own account" on public.player_accounts;
 drop policy if exists "own saves" on public.save_slots;
