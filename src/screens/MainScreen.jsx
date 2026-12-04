@@ -249,227 +249,217 @@ export default function MainScreen() {
       </button>
 
       <div className="cr2-main-left">
-        <div className="cr2-main-overlay-top">
-          <div className="cr2-overlay-row">
-            <span className="cr2-overlay-floor">
-              {gameState.floor} / 120
-            </span>
-            <span className="cr2-overlay-reward cr2-gray">
-              보상 {getRewardLabel(gameState.floor)}
-            </span>
-          </div>
-
-          <div className="cr2-overlay-row">
-            <span className="cr2-overlay-phase-label cr2-gray">경기</span>
-            <span
-              className="cr2-overlay-phase-value"
-              style={{ color: getPhaseColor(gameState.econPhase) }}
-            >
-              {phaseLabel(gameState.econPhase)}
-            </span>
-            <span className="cr2-overlay-phase-multiplier cr2-gray">
-              수요 ×{getDemandMultiplier(gameState.econPhase).toFixed(1)}
-            </span>
-          </div>
-
-          <div className="cr2-overlay-row">
-            <span className="cr2-overlay-phase-desc">
-              {getPhaseDesc(gameState.econPhase)}
-            </span>
-          </div>
-
-          {analystHint && (
-            <div className="cr2-overlay-row">
-              <span className="cr2-overlay-phase-desc" style={{ color: '#4488FF' }}>
-                🔍 Analyst 예측: {analystHint.message}
-              </span>
-            </div>
-          )}
-
-          {gameState.activeEffects?.filter(effect => effect.source !== 'MONOPOL').length > 0 && (
-            <div className="cr2-overlay-row">
-              <span style={{
-                fontSize: '8px',
-                color: 'var(--cr2-red)',
-                fontFamily: "'Noto Sans KR', sans-serif",
-              }}>
-                ⚠️ {gameState.activeEffects
-                  .filter(effect => effect.source !== 'MONOPOL')
-                  .map(effect => effect.title || effect.type)
-                  .join(' · ')}
-              </span>
-            </div>
-          )}
-
-          {monopolEffect && (
-            <span className="cr2-negative">MONOPOL 개입 중</span>
-          )}
-        </div>
-
         <div className="cr2-game-area">
-          <div style={{
-            position: 'absolute',
-            top: '90px',
-            left: '8px',
-            maxHeight: `calc(100% - ${100 + monopolOffset}px)`,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'row',
-            gap: '6px',
-            zIndex: 4,
-          }}>
-            {(gameState.rivals?.length > 0 ? gameState.rivals : stage ? [stage] : []).map((rival, idx) => (
-              <div
-                key={rival.id || idx}
-                style={{
-                  border: '2px solid var(--cr2-red)',
-                  background: 'rgba(0,0,0,0.7)',
-                  padding: '4px',
-                  width: '80px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '2px',
-                }}
-              >
-                <img
-                  src={getRivalProfileImage(rival.rivalId || rival.rival || rival.id || stage?.rival)}
-                  alt={rival.name || stage?.rivalName}
-                  style={{ width: '48px', height: '48px', objectFit: 'cover' }}
-                />
-                <div style={{ fontSize: '9px', color: 'var(--cr2-red)', textAlign: 'center' }}>
-                  {rival.name || stage?.rivalName}
-                </div>
-                <div style={{ fontSize: '8px', color: 'var(--cr2-gray)', textAlign: 'center' }}>
-                  {rival.company || stage?.company}
-                </div>
-                <div style={{ fontSize: '8px', color: 'var(--cr2-white)', textAlign: 'center' }}>
-                  [{rival.tier || stage?.tier}]
-                </div>
+          <div className="cr2-left-stack" style={{ bottom: `${8 + monopolOffset}px` }}>
+            <div className="cr2-main-overlay-top">
+              <div className="cr2-overlay-row">
+                <span className="cr2-overlay-floor">
+                  {gameState.floor} / 120
+                </span>
+                <span className="cr2-overlay-reward cr2-gray">
+                  보상 {getRewardLabel(gameState.floor)}
+                </span>
               </div>
-            ))}
-          </div>
 
-          <div style={{
-            position: 'absolute',
-            top: `calc(50% - ${monopolOffset / 2}px)`,
-            left: '16px',
-            transform: 'translateY(-50%)',
-            background: 'rgba(0,0,0,0.85)',
-            border: '2px solid var(--cr2-lime)',
-            borderRadius: '50%',
-            width: '90px',
-            height: '90px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '3px',
-            backdropFilter: 'blur(4px)',
-            boxShadow: '0 0 12px rgba(0,255,65,0.2)',
-            zIndex: 10,
-          }}>
-            {(() => {
-              const totalDemand = Math.floor(
-                getCurrentTier(gameState.floor).baseDemand
-                  * getDemandMultiplier(gameState.econPhase),
-              )
-              return (
-                <div style={{ fontSize: '8px', color: 'var(--cr2-green)' }}>
-                  예상 수요 {totalDemand.toLocaleString()}
+              <div className="cr2-overlay-row">
+                <span className="cr2-overlay-phase-label cr2-gray">경기</span>
+                <span
+                  className="cr2-overlay-phase-value"
+                  style={{ color: getPhaseColor(gameState.econPhase) }}
+                >
+                  {phaseLabel(gameState.econPhase)}
+                </span>
+                <span className="cr2-overlay-phase-multiplier cr2-gray">
+                  수요 ×{getDemandMultiplier(gameState.econPhase).toFixed(1)}
+                </span>
+              </div>
+
+              <div className="cr2-overlay-row">
+                <span className="cr2-overlay-phase-desc">
+                  {getPhaseDesc(gameState.econPhase)}
+                </span>
+              </div>
+
+              {analystHint && (
+                <div className="cr2-overlay-row">
+                  <span className="cr2-overlay-phase-desc" style={{ color: '#4488FF' }}>
+                    🔍 Analyst 예측: {analystHint.message}
+                  </span>
                 </div>
-              )
-            })()}
-          </div>
+              )}
 
-          <div style={{
-            position: 'absolute',
-            bottom: `${monopolOffset}px`,
-            left: '12px',
-            background: 'rgba(0,0,0,0.85)',
-            border: '2px solid var(--cr2-lime)',
-            padding: '8px 10px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '3px',
-            width: '100px',
-            backdropFilter: 'blur(4px)',
-            zIndex: 4,
-          }}>
-            <img
-              src={gameState.playerProfile?.avatar || '/assets/player_male_a_profile-_nb4zKZU.png'}
-              alt="플레이어"
-              style={{
-                width: '56px',
-                height: '56px',
-                objectFit: 'contain',
-              }}
-            />
-            <div style={{ fontSize: '9px', color: 'var(--cr2-lime)', textAlign: 'center' }}>
-              {gameState.playerProfile?.company || '내 회사'}
-            </div>
-            <div style={{ fontSize: '7px', color: 'var(--cr2-gray)', textAlign: 'center' }}>
-              {gameState.playerProfile?.name || ''}
+              {gameState.activeEffects?.filter(effect => effect.source !== 'MONOPOL').length > 0 && (
+                <div className="cr2-overlay-row">
+                  <span style={{
+                    fontSize: '8px',
+                    color: 'var(--cr2-red)',
+                    fontFamily: "'Noto Sans KR', sans-serif",
+                  }}>
+                    ⚠️ {gameState.activeEffects
+                      .filter(effect => effect.source !== 'MONOPOL')
+                      .map(effect => effect.title || effect.type)
+                      .join(' · ')}
+                  </span>
+                </div>
+              )}
+
+              {monopolEffect && (
+                <span className="cr2-negative">MONOPOL 개입 중</span>
+              )}
             </div>
 
-            <div style={{
-              display: 'flex',
-              gap: '1px',
-              flexWrap: 'nowrap',
-              justifyContent: 'center',
-              maxWidth: '90px',
-              marginTop: '2px',
-              overflowX: 'hidden',
-            }}>
-              {Array.from({ length: gameState.maxHealth || 10 }).map((_, i) => (
+            <div className="cr2-left-stack-row">
+              {(gameState.rivals?.length > 0 ? gameState.rivals : stage ? [stage] : []).map((rival, idx) => (
                 <div
-                  key={i}
+                  key={rival.id || idx}
                   style={{
-                    width: '5px',
-                    height: '5px',
-                    flexShrink: 0,
-                    background: i < (gameState.health || 0)
-                      ? (gameState.health <= 3 ? 'var(--cr2-red)' : 'var(--cr2-lime)')
-                      : 'rgba(255,255,255,0.1)',
-                    border: `1px solid ${i < (gameState.health || 0)
-                      ? 'var(--cr2-green)' : 'rgba(255,255,255,0.15)'}`,
+                    border: '2px solid var(--cr2-red)',
+                    background: 'rgba(0,0,0,0.7)',
+                    padding: '4px',
+                    width: '80px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '2px',
                   }}
-                />
+                >
+                  <img
+                    src={getRivalProfileImage(rival.rivalId || rival.rival || rival.id || stage?.rival)}
+                    alt={rival.name || stage?.rivalName}
+                    style={{ width: '48px', height: '48px', objectFit: 'cover' }}
+                  />
+                  <div style={{ fontSize: '9px', color: 'var(--cr2-red)', textAlign: 'center' }}>
+                    {rival.name || stage?.rivalName}
+                  </div>
+                  <div style={{ fontSize: '8px', color: 'var(--cr2-gray)', textAlign: 'center' }}>
+                    {rival.company || stage?.company}
+                  </div>
+                  <div style={{ fontSize: '8px', color: 'var(--cr2-white)', textAlign: 'center' }}>
+                    [{rival.tier || stage?.tier}]
+                  </div>
+                </div>
               ))}
+              <div style={{
+                flexShrink: 0,
+                background: 'rgba(0,0,0,0.85)',
+                border: '2px solid var(--cr2-lime)',
+                borderRadius: '50%',
+                width: '90px',
+                height: '90px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '3px',
+                backdropFilter: 'blur(4px)',
+                boxShadow: '0 0 12px rgba(0,255,65,0.2)',
+                zIndex: 10,
+              }}>
+                {(() => {
+                  const totalDemand = Math.floor(
+                    getCurrentTier(gameState.floor).baseDemand
+                      * getDemandMultiplier(gameState.econPhase),
+                  )
+                  return (
+                    <>
+                      <div style={{ fontSize: '8px', color: 'var(--cr2-green)' }}>예상 수요</div>
+                      <div style={{ fontSize: '11px', color: 'var(--cr2-lime)' }}>
+                        {totalDemand.toLocaleString()}
+                      </div>
+                    </>
+                  )
+                })()}
+              </div>
             </div>
 
             <div style={{
-              fontSize: '8px',
-              marginTop: '2px',
-              color: gameState.momentum >= 3 ? 'var(--cr2-lime)'
-                : gameState.momentum >= 1 ? 'var(--cr2-green)'
-                  : gameState.momentum === 0 ? 'var(--cr2-gray)'
-                    : gameState.momentum >= -2 ? 'var(--cr2-gold)'
-                      : 'var(--cr2-red)',
-            }}>
-              {getMomentumLabel(gameState.momentum)}
-            </div>
-
-            <div style={{
+              marginTop: 'auto',
+              flexShrink: 0,
+              background: 'rgba(0,0,0,0.85)',
+              border: '2px solid var(--cr2-lime)',
+              padding: '8px 10px',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               gap: '3px',
-              marginTop: '2px',
+              width: '100px',
+              backdropFilter: 'blur(4px)',
+              zIndex: 4,
             }}>
               <img
-                src={getAdvisorProfileImage(gameState.selectedAdvisor)}
-                alt="어드바이저"
+                src={gameState.playerProfile?.avatar || '/assets/player_male_a_profile-_nb4zKZU.png'}
+                alt="플레이어"
                 style={{
-                  width: '20px',
-                  height: '20px',
+                  width: '56px',
+                  height: '56px',
                   objectFit: 'contain',
-                  border: '1px solid var(--cr2-green)',
                 }}
               />
-              <span style={{ fontSize: '7px', color: 'var(--cr2-gray)' }}>
-                {getAdvisorShortName(gameState.selectedAdvisor)}
-              </span>
+              <div style={{ fontSize: '9px', color: 'var(--cr2-lime)', textAlign: 'center' }}>
+                {gameState.playerProfile?.company || '내 회사'}
+              </div>
+              <div style={{ fontSize: '7px', color: 'var(--cr2-gray)', textAlign: 'center' }}>
+                {gameState.playerProfile?.name || ''}
+              </div>
+
+              <div style={{
+                display: 'flex',
+                gap: '1px',
+                flexWrap: 'nowrap',
+                justifyContent: 'center',
+                maxWidth: '90px',
+                marginTop: '2px',
+                overflowX: 'hidden',
+              }}>
+                {Array.from({ length: gameState.maxHealth || 10 }).map((_, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      width: '5px',
+                      height: '5px',
+                      flexShrink: 0,
+                      background: i < (gameState.health || 0)
+                        ? (gameState.health <= 3 ? 'var(--cr2-red)' : 'var(--cr2-lime)')
+                        : 'rgba(255,255,255,0.1)',
+                      border: `1px solid ${i < (gameState.health || 0)
+                        ? 'var(--cr2-green)' : 'rgba(255,255,255,0.15)'}`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              <div style={{
+                fontSize: '8px',
+                marginTop: '2px',
+                color: gameState.momentum >= 3 ? 'var(--cr2-lime)'
+                  : gameState.momentum >= 1 ? 'var(--cr2-green)'
+                    : gameState.momentum === 0 ? 'var(--cr2-gray)'
+                      : gameState.momentum >= -2 ? 'var(--cr2-gold)'
+                        : 'var(--cr2-red)',
+              }}>
+                {getMomentumLabel(gameState.momentum)}
+              </div>
+
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '3px',
+                marginTop: '2px',
+              }}>
+                <img
+                  src={getAdvisorProfileImage(gameState.selectedAdvisor)}
+                  alt="어드바이저"
+                  style={{
+                    width: '20px',
+                    height: '20px',
+                    objectFit: 'contain',
+                    border: '1px solid var(--cr2-green)',
+                  }}
+                />
+                <span style={{ fontSize: '7px', color: 'var(--cr2-gray)' }}>
+                  {getAdvisorShortName(gameState.selectedAdvisor)}
+                </span>
+              </div>
             </div>
           </div>
         </div>
