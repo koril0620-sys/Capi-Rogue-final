@@ -58,6 +58,18 @@ async function fetchAccount(userId) {
   return data
 }
 
+// 가입 도중 프로필 저장만 실패한 계정은 로그인할 때 프로필을 만들어 준다.
+async function createProfile(userId, username, userType = 'general') {
+  const { error } = await supabase
+    .from('player_accounts')
+    .insert({ id: userId, username, user_type: userType, achievements: [], education_progress: {} })
+  if (error) {
+    console.error('[authEngine] 프로필 생성 오류:', error)
+    return null
+  }
+  return fetchAccount(userId)
+}
+
 export async function tryAutoLogin() {
   try {
     localStorage.removeItem(LEGACY_AUTH_KEY)
@@ -131,6 +143,7 @@ export async function signIn(username, password, rememberMe = true) {
     let account = null
     if (!error && data?.user) {
       account = await fetchAccount(data.user.id)
+      if (!account) account = await createProfile(data.user.id, username)
     } else {
       // Supabase Auth 도입 이전에 만든 계정이면 여기서 한 번 옮겨준다.
       account = await migrateLegacyAccount(username, password)
@@ -166,6 +179,16 @@ export async function signUp(username, password, userType = 'general') {
     if (error) {
       console.error('[authEngine] signUp 오류:', error)
       if (/registered|exists/i.test(error.message)) {
+        // 예전 가입 시도에서 Auth 계정만 만들어지고 프로필이 없는 경우, 같은 비밀번호면 마저 완성한다.
+        const { data: signInData } = await supabase.auth.signInWithPassword({
+          email: usernameToEmail(username),
+          password,
+        })
+        if (signInData?.user && !(await fetchAccount(signInData.user.id))) {
+          const created = await createProfile(signInData.user.id, username, userType)
+          await supabase.auth.signOut()
+          if (created) return { success: true, userId: created.id }
+        }
         return { success: false, error: '이미 사용 중인 아이디입니다.' }
       }
       return { success: false, error: `회원가입 중 오류가 발생했습니다. (${error.message})` }
