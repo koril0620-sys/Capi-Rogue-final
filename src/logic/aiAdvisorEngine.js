@@ -1,4 +1,11 @@
 import { callAdvisorAI } from '../lib/openaiClient'
+import { phaseLabel } from '../screens/main/mainHelpers'
+import { ADVISORS } from '../constants/advisors'
+
+// AI가 영어 내부 값(contraction, maintain, raider)을 그대로 말하지 않도록 한국어로 바꿔서 넘긴다.
+const QUALITY_LABELS = { reduce: '절감', maintain: '유지', upgrade: '고급', custom: '직접 입력' }
+const qualityLabel = mode => QUALITY_LABELS[mode] || mode
+const advisorName = id => ADVISORS.find(a => a.id === id)?.name || id
 
 // 시스템 프롬프트는 서버(supabase/functions/ai-advisor)에 있다.
 
@@ -6,7 +13,7 @@ export async function generateResultAnalysis(gameState, settlementResult, adviso
   const user = `
 이번 달 경영 결과:
 - 층수: ${gameState.floor} / 120
-- 경기 국면: ${gameState.econPhase}
+- 경기 국면: ${phaseLabel(gameState.econPhase)}
 - 시장 점유율: ${((settlementResult.shareAfter || 0) * 100).toFixed(1)}%
 - 매출: ${((settlementResult.revenue || 0) / 10000).toFixed(0)}만원
 - 순이익: ${((settlementResult.netProfit || 0) / 10000).toFixed(0)}만원
@@ -33,10 +40,10 @@ export function requestStrategyAdvice(gameState, callback) {
 
     const user = `
 현재 선택한 전략:
-- 경기 국면: ${gameState.econPhase}
+- 경기 국면: ${phaseLabel(gameState.econPhase)}
 - 설정 가격: ${price.toLocaleString()}원 (원가: ${cost.toLocaleString()}원)
 - 발주량: ${orderAmount.toLocaleString()}개
-- 품질 모드: ${qualityMode}
+- 품질 모드: ${qualityLabel(qualityMode)}
 - 현재 자본: ${((gameState.capital || 0) / 10000).toFixed(0)}만원
 - 라이벌 가격: ${(gameState.rivalPrice || 0).toLocaleString()}원
 
@@ -64,7 +71,7 @@ export async function generateEndingAnalysis(gameState, resultType) {
 - 이벤트 성공률: ${gameState.stats?.eventTotalCount > 0
     ? Math.round((gameState.stats.eventSuccessCount / gameState.stats.eventTotalCount) * 100)
     : 0}%
-- 선택한 어드바이저: ${gameState.selectedAdvisor}
+- 선택한 어드바이저: ${advisorName(gameState.selectedAdvisor)}
 
 이 플레이어의 경영 패턴을 분석하고 교육적 피드백을 줘.`
 
