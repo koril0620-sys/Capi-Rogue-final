@@ -30,6 +30,8 @@ Supabase 설정이 없어도 게스트 모드로 플레이할 수 있습니다 (
    supabase secrets set OPENAI_API_KEY=sk-...
    ```
    OpenAI 키는 서버에만 둡니다. `VITE_OPENAI_API_KEY`는 더 이상 쓰지 않습니다.
+   게임이 부르는 함수 이름은 기본 `quick-processor`(현재 배포된 함수)입니다.
+   다른 이름으로 배포했다면 Vercel 환경변수 `VITE_AI_FUNCTION_NAME`에 그 이름을 넣으세요.
 
 ### 예전 계정
 
