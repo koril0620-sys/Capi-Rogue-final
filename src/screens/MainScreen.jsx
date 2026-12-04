@@ -812,16 +812,6 @@ function getMomentumLabel(momentum) {
   return '침체'
 }
 
-function getTierColor(tier) {
-  const map = {
-    ENTRY: 'var(--cr2-green)',
-    MID: 'var(--cr2-lime)',
-    SENIOR: 'var(--cr2-gold)',
-    CHAMPION: 'var(--cr2-red)',
-  }
-  return map[tier] || 'var(--cr2-gold)'
-}
-
 function getRewardLabel(floor) {
   if (floor % 20 === 0) return '이번 층'
   const next = Math.ceil(floor / 20) * 20

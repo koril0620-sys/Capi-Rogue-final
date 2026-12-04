@@ -3,21 +3,21 @@ create table if not exists public.player_accounts (
   id uuid primary key default gen_random_uuid(),
   username text not null unique,
   display_name text,
-  password_hash text not null,
+  password_hash text, -- 예전 계정 이전용. 새 계정은 Supabase Auth가 비밀번호를 관리
   user_type text not null default 'general',
   achievements jsonb default '[]'::jsonb,
   education_progress jsonb default '{}'::jsonb,
   created_at timestamptz default now()
 );
 
--- game_saves 테이블
-create table if not exists public.game_saves (
+-- save_slots 테이블
+create table if not exists public.save_slots (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references public.player_accounts(id) on delete cascade,
+  player_id uuid not null,
   slot_number integer not null check (slot_number between 1 and 5),
-  game_state_json jsonb not null,
-  updated_at timestamptz default now(),
-  unique(user_id, slot_number)
+  game_state jsonb not null,
+  saved_at timestamptz default now(),
+  unique(player_id, slot_number)
 );
 
 -- records 테이블
@@ -41,16 +41,4 @@ create table if not exists public.records (
   created_at timestamptz default now()
 );
 
--- RLS 정책
-alter table public.player_accounts enable row level security;
-alter table public.game_saves enable row level security;
-alter table public.records enable row level security;
-
-create policy "본인 계정 접근" on public.player_accounts
-  for all using (true);
-
-create policy "본인 저장 데이터 접근" on public.game_saves
-  for all using (true);
-
-create policy "본인 기록 접근" on public.records
-  for all using (true);
+-- RLS 정책, 함수(랭킹, 예전 계정 이전 등)는 migrations/ 폴더의 SQL을 이어서 실행하세요.

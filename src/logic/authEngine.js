@@ -1,10 +1,27 @@
 import { supabase } from '../lib/supabaseClient'
 import { useGameStore } from '../store/useGameStore'
 
-const AUTH_KEY = 'cr2_auth'
+// Supabase Auth는 이메일 기반이라, 아이디를 내부용 이메일로 바꿔서 사용한다.
+// 실제 메일은 보내지 않으므로 Supabase 대시보드에서 "Confirm email"을 꺼야 한다.
+const AUTH_EMAIL_DOMAIN = import.meta.env.VITE_AUTH_EMAIL_DOMAIN || 'capirogue.app'
+const NO_REMEMBER_KEY = 'cr2_no_remember'
+const SESSION_ALIVE_KEY = 'cr2_session_alive'
+const LEGACY_AUTH_KEY = 'cr2_auth'
 
-function hashPassword(password) {
-  // TODO: 실제 서비스에서는 bcrypt로 교체
+export function usernameToEmail(username) {
+  const normalized = username.trim().toLowerCase()
+  if (/^[a-z0-9_.-]+$/.test(normalized)) {
+    return `${normalized}@${AUTH_EMAIL_DOMAIN}`
+  }
+  // 한글 등 비 ASCII 아이디는 UTF-8 hex로 인코딩
+  const hex = Array.from(new TextEncoder().encode(normalized))
+    .map(byte => byte.toString(16).padStart(2, '0'))
+    .join('')
+  return `x${hex}@${AUTH_EMAIL_DOMAIN}`
+}
+
+// 예전 버전에서 쓰던 비밀번호 해시. 기존 계정을 Supabase Auth로 옮길 때만 사용한다.
+function legacyHashPassword(password) {
   let hash = 0
   for (let i = 0; i < password.length; i += 1) {
     hash = ((hash << 5) - hash) + password.charCodeAt(i)
@@ -13,82 +30,116 @@ function hashPassword(password) {
   return String(hash)
 }
 
-export function saveAuthToken(username, userId) {
-  try {
-    const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 7
-    localStorage.setItem(AUTH_KEY, JSON.stringify({ username, userId, expiresAt }))
-  } catch {
-    console.error('자동 로그인 토큰 저장 실패')
-  }
+function applyAccount(account) {
+  useGameStore.getState().setPlayerId(account.id)
+  useGameStore.getState().setUserType(account.user_type || 'general')
 }
 
-export function loadAuthToken() {
+function setRememberMe(rememberMe) {
   try {
-    const saved = localStorage.getItem(AUTH_KEY)
-    if (!saved) return null
-
-    const parsed = JSON.parse(saved)
-    if (Date.now() > parsed.expiresAt) {
-      clearAuthToken()
-      return null
+    if (rememberMe) {
+      localStorage.removeItem(NO_REMEMBER_KEY)
+    } else {
+      localStorage.setItem(NO_REMEMBER_KEY, '1')
+      sessionStorage.setItem(SESSION_ALIVE_KEY, '1')
     }
-
-    return parsed
   } catch {
-    return null
+    // 저장소 접근 불가 환경은 무시
   }
 }
 
-export function clearAuthToken() {
-  localStorage.removeItem(AUTH_KEY)
+async function fetchAccount(userId) {
+  const { data, error } = await supabase
+    .from('player_accounts')
+    .select('id, username, user_type')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error) return null
+  return data
 }
 
 export async function tryAutoLogin() {
-  const token = loadAuthToken()
-  if (!token) return false
+  try {
+    localStorage.removeItem(LEGACY_AUTH_KEY)
+  } catch {
+    // ignore
+  }
   if (!supabase) return false
 
   try {
-    const { data, error } = await supabase
-      .from('player_accounts')
-      .select('id, username, user_type')
-      .eq('id', token.userId)
-      .single()
-
-    if (error || !data) {
-      clearAuthToken()
+    const noRemember = localStorage.getItem(NO_REMEMBER_KEY) === '1'
+    const alive = sessionStorage.getItem(SESSION_ALIVE_KEY) === '1'
+    if (noRemember && !alive) {
+      await supabase.auth.signOut()
       return false
     }
+  } catch {
+    // ignore
+  }
 
-    useGameStore.getState().setPlayerId(data.id)
-    useGameStore.getState().setUserType(data.user_type)
+  try {
+    const { data } = await supabase.auth.getSession()
+    const user = data?.session?.user
+    if (!user) return false
+
+    const account = await fetchAccount(user.id)
+    if (!account) return false
+
+    applyAccount(account)
     return true
   } catch {
-    clearAuthToken()
     return false
   }
+}
+
+async function migrateLegacyAccount(username, password) {
+  const legacyHash = legacyHashPassword(password)
+  const { data: matches, error: checkError } = await supabase.rpc('check_legacy_login', {
+    p_username: username,
+    p_hash: legacyHash,
+  })
+  if (checkError || !matches) return null
+
+  const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+    email: usernameToEmail(username),
+    password,
+  })
+  if (signUpError || !signUpData?.session) return null
+
+  const { error: claimError } = await supabase.rpc('claim_legacy_account', {
+    p_username: username,
+    p_hash: legacyHash,
+  })
+  if (claimError) {
+    console.error('[authEngine] 기존 계정 이전 실패:', claimError.message)
+    return null
+  }
+
+  return fetchAccount(signUpData.session.user.id)
 }
 
 export async function signIn(username, password, rememberMe = true) {
   if (!supabase) return { success: false, error: '서버 연결 없음 (게스트 모드)' }
 
   try {
-    const { data, error } = await supabase
-      .from('player_accounts')
-      .select('*')
-      .eq('username', username)
-      .single()
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: usernameToEmail(username),
+      password,
+    })
 
-    if (error || !data) return { success: false, error: '아이디를 찾을 수 없습니다.' }
-
-    if (data.password_hash !== hashPassword(password)) {
-      return { success: false, error: '비밀번호가 틀렸습니다.' }
+    let account = null
+    if (!error && data?.user) {
+      account = await fetchAccount(data.user.id)
+    } else {
+      // Supabase Auth 도입 이전에 만든 계정이면 여기서 한 번 옮겨준다.
+      account = await migrateLegacyAccount(username, password)
     }
 
-    if (rememberMe) saveAuthToken(username, data.id)
-    useGameStore.getState().setPlayerId(data.id)
-    useGameStore.getState().setUserType(data.user_type)
-    return { success: true, userId: data.id }
+    if (!account) return { success: false, error: '아이디 또는 비밀번호가 틀렸습니다.' }
+
+    setRememberMe(rememberMe)
+    applyAccount(account)
+    return { success: true, userId: account.id }
   } catch {
     return { success: false, error: '로그인 중 오류가 발생했습니다.' }
   }
@@ -98,35 +149,54 @@ export async function signUp(username, password, userType = 'general') {
   if (!supabase) return { success: false, error: '서버 연결 없음 (게스트 모드)' }
 
   try {
-    const { data: existing } = await supabase
-      .from('player_accounts')
-      .select('id')
-      .eq('username', username)
-      .single()
+    const { data: taken } = await supabase.rpc('is_username_taken', { p_username: username })
+    if (taken) return { success: false, error: '이미 사용 중인 아이디입니다.' }
 
-    if (existing) return { success: false, error: '이미 사용 중인 아이디입니다.' }
+    const { data, error } = await supabase.auth.signUp({
+      email: usernameToEmail(username),
+      password,
+    })
 
-    const { data, error } = await supabase
+    if (error) {
+      if (/registered|exists/i.test(error.message)) {
+        return { success: false, error: '이미 사용 중인 아이디입니다.' }
+      }
+      return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
+    }
+    if (!data?.session) {
+      return {
+        success: false,
+        error: '서버에서 이메일 인증이 켜져 있어 가입을 완료할 수 없습니다. 관리자에게 문의하세요.',
+      }
+    }
+
+    const { error: insertError } = await supabase
       .from('player_accounts')
       .insert({
+        id: data.user.id,
         username,
-        password_hash: hashPassword(password),
         user_type: userType,
         achievements: [],
         education_progress: {},
       })
-      .select()
-      .single()
 
-    if (error) return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
-    return { success: true, userId: data.id }
+    await supabase.auth.signOut()
+
+    if (insertError) return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
+    return { success: true, userId: data.user.id }
   } catch {
     return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
   }
 }
 
 export async function signOut() {
-  clearAuthToken()
+  try {
+    localStorage.removeItem(NO_REMEMBER_KEY)
+    sessionStorage.removeItem(SESSION_ALIVE_KEY)
+  } catch {
+    // ignore
+  }
+  if (supabase) await supabase.auth.signOut()
   useGameStore.getState().setPlayerId(null)
   useGameStore.getState().setUserType('general')
 }

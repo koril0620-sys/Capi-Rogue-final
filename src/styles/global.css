@@ -169,3 +169,14 @@ body {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+.cr2-screen-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cr2-gold, #d4af37);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}

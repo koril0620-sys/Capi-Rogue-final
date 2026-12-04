@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useGameStore } from './store/useGameStore'
 import { loadSettings } from './logic/settingsEngine'
 import { tryAutoLogin } from './logic/authEngine'
@@ -6,24 +6,24 @@ import { applyAudioSettings } from './logic/audioEngine'
 
 import LoginScreen from './screens/LoginScreen'
 import TitleScreen from './screens/TitleScreen'
-import CharacterCreateScreen from './screens/CharacterCreateScreen'
-import AdvisorSelectScreen from './screens/AdvisorSelectScreen'
-import SlotSelectScreen from './screens/SlotSelectScreen'
-import MainScreen from './screens/MainScreen'
-import TutorialSlideScreen from './screens/TutorialSlideScreen'
-import EventScreen from './screens/EventScreen'
-import ResultScreen from './screens/ResultScreen'
-import RewardScreen from './screens/RewardScreen'
-import GameOverScreen from './screens/GameOverScreen'
-import EndingScreen from './screens/EndingScreen'
-import BossScreen from './screens/BossScreen'
-import AchievementScreen from './screens/AchievementScreen'
-import EconomyDictionary from './screens/EconomyDictionary'
+const CharacterCreateScreen = lazy(() => import('./screens/CharacterCreateScreen'))
+const AdvisorSelectScreen = lazy(() => import('./screens/AdvisorSelectScreen'))
+const SlotSelectScreen = lazy(() => import('./screens/SlotSelectScreen'))
+const MainScreen = lazy(() => import('./screens/MainScreen'))
+const TutorialSlideScreen = lazy(() => import('./screens/TutorialSlideScreen'))
+const EventScreen = lazy(() => import('./screens/EventScreen'))
+const ResultScreen = lazy(() => import('./screens/ResultScreen'))
+const RewardScreen = lazy(() => import('./screens/RewardScreen'))
+const GameOverScreen = lazy(() => import('./screens/GameOverScreen'))
+const EndingScreen = lazy(() => import('./screens/EndingScreen'))
+const BossScreen = lazy(() => import('./screens/BossScreen'))
+const AchievementScreen = lazy(() => import('./screens/AchievementScreen'))
+const EconomyDictionary = lazy(() => import('./screens/EconomyDictionary'))
 import PauseMenu from './components/menus/PauseMenu'
-import GameSettings from './components/menus/GameSettings'
-import PlayRecord from './components/menus/PlayRecord'
-import AdvisorInfo from './components/menus/AdvisorInfo'
-import RivalDex from './components/menus/RivalDex'
+const GameSettings = lazy(() => import('./components/menus/GameSettings'))
+const PlayRecord = lazy(() => import('./components/menus/PlayRecord'))
+const AdvisorInfo = lazy(() => import('./components/menus/AdvisorInfo'))
+const RivalDex = lazy(() => import('./components/menus/RivalDex'))
 
 import './styles/global.css'
 import './styles/login.css'
@@ -88,7 +88,9 @@ export default function App() {
 
   return (
     <>
-      {screens[currentScreen] || <TitleScreen />}
+      <Suspense fallback={<div className="cr2-screen-loading">불러오는 중...</div>}>
+        {screens[currentScreen] || <TitleScreen />}
+      </Suspense>
       {isPaused && <PauseMenu />}
     </>
   )
