@@ -54,17 +54,27 @@ export default function TitleScreen() {
         >
           &gt; 새 게임
         </button>
-        {playerId && (
-          <button
-            className="cr2-title-menu-item"
-            onClick={() => {
-              useGameStore.getState().setPreviousScreen('title')
-              setCurrentScreen('slotSelect')
-            }}
-          >
-            &gt; 계속하기
-          </button>
-        )}
+        <button
+          className="cr2-title-menu-item"
+          onClick={() => {
+            useGameStore.getState().setPreviousScreen('title')
+            setCurrentScreen('slotSelect')
+          }}
+        >
+          &gt; 계속하기
+        </button>
+        <button
+          className="cr2-title-menu-item"
+          onClick={() => setCurrentScreen('metaShop')}
+        >
+          &gt; 성장 (영구 강화)
+        </button>
+        <button
+          className="cr2-title-menu-item"
+          onClick={() => setCurrentScreen('leaderboard')}
+        >
+          &gt; 랭킹
+        </button>
         <button
           className="cr2-title-menu-item"
           onClick={() => setCurrentScreen('playRecord')}
@@ -74,9 +84,7 @@ export default function TitleScreen() {
         <button
           className="cr2-title-menu-item"
           onClick={() => {
-            console.log('[settings-debug] title settings click: setPreviousScreen(title)')
             useGameStore.getState().setPreviousScreen('title')
-            console.log('[settings-debug] previousScreen after set:', useGameStore.getState().previousScreen)
             setCurrentScreen('settings')
           }}
         >

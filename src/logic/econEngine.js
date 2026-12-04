@@ -1,3 +1,4 @@
+import { random } from './rng'
 import { MARKOV_MATRIX, ECO_PHASES } from '../constants/economy'
 
 let onPhaseChangeCb = null
@@ -33,12 +34,12 @@ export function transitionPhase(currentPhase, activeEffects = [], floor) {
   )
   if (monopolChaos) {
     const phases = Object.keys(ECO_PHASES)
-    const newPhase = phases[Math.floor(Math.random() * phases.length)]
+    const newPhase = phases[Math.floor(random() * phases.length)]
     return emitPhaseChange(currentPhase, newPhase)
   }
 
   if (floor === 120) {
-    const worst = Math.random() > 0.5 ? 'recession' : 'contraction'
+    const worst = random() > 0.5 ? 'recession' : 'contraction'
     return emitPhaseChange(currentPhase, worst)
   }
 
@@ -49,7 +50,7 @@ export function transitionPhase(currentPhase, activeEffects = [], floor) {
   }
 
   const transitions = MARKOV_MATRIX[currentPhase] || MARKOV_MATRIX.stable
-  const roll = Math.random()
+  const roll = random()
   let cumulative = 0
 
   for (const [phase, prob] of Object.entries(transitions)) {

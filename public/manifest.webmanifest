@@ -1,0 +1,13 @@
+{
+  "name": "CapiRogue 캐피로그",
+  "short_name": "CapiRogue",
+  "description": "시장을 지배하라 — 경제 교육용 로그라이크 경영 시뮬레이션",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/assets/logo_image-f7z3e97D.png", "sizes": "720x240", "type": "image/png" }
+  ]
+}

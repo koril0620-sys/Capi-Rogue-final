@@ -632,3 +632,13 @@
   margin-top: 4px;
   padding-top: 4px;
 }
+
+.cr2-slot-guest-note { font-size: 10px; color: var(--cr2-gold); margin-top: 6px; }
+.cr2-slot-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 4px;
+  border: 1px solid var(--cr2-gold);
+  color: var(--cr2-gold);
+  font-size: 8px;
+}

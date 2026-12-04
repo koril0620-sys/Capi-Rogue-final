@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { getRivalInitialCapital } from '../logic/monopolEngine'
+import { buildStartingStats, loadMeta } from '../logic/metaEngine'
+import { setSeed } from '../logic/rng'
 
-export const useGameStore = create((set) => ({
+export const useGameStore = create((set, get) => ({
   currentScreen: 'login',
   previousScreen: 'main',
   isPaused: false,
@@ -22,6 +24,17 @@ export const useGameStore = create((set) => ({
   setPlayerProfile: (profile) => set({ playerProfile: profile }),
   setSelectedAdvisor: (advisor) => set({ selectedAdvisor: advisor }),
   setCurrentSlot: (slot) => set({ currentSlot: slot }),
+
+  // 새 게임 옵션 (캐릭터 생성 화면에서 고름)
+  runOptions: { difficulty: 'normal', seed: null },
+  setRunOptions: (options) => set(state => ({
+    runOptions: { ...state.runOptions, ...options },
+  })),
+  difficulty: 'normal',
+  runSeed: null,
+  pendingChainEvent: null,
+  runRewarded: false,
+  runRewardEarned: 0,
 
   floor: 1,
   isGameOver: false,
@@ -65,6 +78,7 @@ export const useGameStore = create((set) => ({
   activeEffects: [],
   currentExternalEvent: null,
   currentInternalEvent: null,
+  internalEventOptions: null,
   currentRivalEvent: null,
   pendingNextFloor: null,
   monopolEvaluation: null,
@@ -168,8 +182,13 @@ export const useGameStore = create((set) => ({
   })),
 
   resetGame: (advisorId, playerProfile, slotNumber) => {
-    const maxHealth = advisorId === 'raider' ? 8 : 10
-    const initialCapital = getRivalInitialCapital(1, 30000000)
+    const { runOptions, playerId } = get()
+    const difficulty = runOptions?.difficulty || 'normal'
+    const runSeed = runOptions?.seed || null
+    setSeed(runSeed)
+    const start = buildStartingStats({ advisorId, difficulty, meta: loadMeta(playerId) })
+    const maxHealth = start.maxHealth
+    const initialCapital = getRivalInitialCapital(1, 30000000, difficulty)
 
     set({
       floor: 1,
@@ -182,22 +201,27 @@ export const useGameStore = create((set) => ({
       maxHealth,
       momentum: 0,
       momentumHistory: [],
-      capital: 5000000,
-      lastCapital: 5000000,
+      capital: start.capital,
+      lastCapital: start.capital,
       debt: 0,
       loans: [],
-      creditScore: 70,
-      quality: 8,
-      cost: 3000,
+      creditScore: start.creditScore,
+      quality: start.quality,
+      cost: start.cost,
       orderCap: null,
       costReductionTotal: 0,
       qualityUpgradeCount: 0,
       costReductionCount: 0,
       factoryFailStreak: 0,
       costReductionFailStreak: 0,
-      brand: 2,
-      awareness: 10,
+      brand: start.brand,
+      awareness: start.awareness,
       econPhase: 'stable',
+      difficulty,
+      runSeed,
+      pendingChainEvent: null,
+      runRewarded: false,
+      runRewardEarned: 0,
       rivals: [],
       metRivals: [],
       playerShareHistory: [],
@@ -208,6 +232,7 @@ export const useGameStore = create((set) => ({
       activeEffects: [],
       currentExternalEvent: null,
       currentInternalEvent: null,
+      internalEventOptions: null,
       currentRivalEvent: null,
       pendingNextFloor: null,
       monopolEvaluation: null,

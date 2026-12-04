@@ -1,3 +1,4 @@
+import { random } from './rng'
 export const QUALITY_UPGRADE = {
   cost: 500000,
   minGain: 1,
@@ -28,14 +29,14 @@ export function attemptQualityUpgrade(gameState) {
     gameState.qualityUpgradeCount || 0,
     gameState.factoryFailStreak || 0,
   )
-  const roll = Math.random()
+  const roll = random()
 
   if (roll < successRate) {
-    const isJackpot = Math.random() < QUALITY_UPGRADE.jackpotChance
+    const isJackpot = random() < QUALITY_UPGRADE.jackpotChance
     const gain = isJackpot
       ? QUALITY_UPGRADE.jackpotGain
       : Math.floor(
-        Math.random() * (QUALITY_UPGRADE.maxGain - QUALITY_UPGRADE.minGain + 1)
+        random() * (QUALITY_UPGRADE.maxGain - QUALITY_UPGRADE.minGain + 1)
         + QUALITY_UPGRADE.minGain,
       )
 
@@ -70,11 +71,11 @@ export function attemptCostReduction(gameState) {
     gameState.costReductionCount || 0,
     gameState.costReductionFailStreak || 0,
   )
-  const roll = Math.random()
+  const roll = random()
 
   if (roll < successRate) {
     const gain = parseFloat(
-      (Math.random() * (COST_REDUCTION.maxGain - COST_REDUCTION.minGain)
+      (random() * (COST_REDUCTION.maxGain - COST_REDUCTION.minGain)
       + COST_REDUCTION.minGain).toFixed(3),
     )
     const newReduction = Math.min(

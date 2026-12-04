@@ -6,9 +6,9 @@ export const ADVISORS = [
     passive: '공격 성장',
     description: '낮은 가격과 빠른 모멘텀으로 시장을 공격적으로 장악한다.',
     buffs: [
-      '매력도 +7%',
-      '모멘텀 상승속도 ×1.5',
-      '라이벌보다 저가면 매력도 +5~10%',
+      '매력도 +3%',
+      '흑자 시 모멘텀 추가 상승',
+      '라이벌보다 저가면 매력도 +2~5% 추가',
     ],
     nerfs: ['최대 체력 8칸'],
     reportStyle: '점유율·가격경쟁력 중심',
@@ -24,11 +24,11 @@ export const ADVISORS = [
     passive: '위험 방어',
     description: '리스크를 최소화하고 안정적인 경영을 추구한다.',
     buffs: [
-      '체력 감소 -1',
-      '이자율 -10%',
-      '적자 시 체력 감소 확률 -20%',
+      '이벤트 체력 피해 -1',
+      '대출 이자율 -1%p',
+      '적자 시 20% 확률로 체력 피해 방어',
     ],
-    nerfs: ['발주량 -10%', '모멘텀 둔화 ×0.8'],
+    nerfs: ['실제 발주량 -5%', '흑자 모멘텀 상승 ×0.8'],
     reportStyle: '리스크·부채 위험도 중심',
     profileImage: '/assets/advisor_guardian_profile-DheSXB--.png',
     profileImageV2: '/assets/advisor_guardian_v2-DxuF_6Nw.png',
@@ -43,7 +43,7 @@ export const ADVISORS = [
     description: '데이터를 분석해 최적의 판단을 내린다.',
     buffs: [
       '라이벌 정보 추가 공개',
-      '경기 국면 전환 1턴 전 예고',
+      '다음 달 경기 국면 예측 표시',
     ],
     nerfs: ['직접 수치 버프 없음'],
     reportStyle: '기여도% 원인 분석',
@@ -59,8 +59,9 @@ export const ADVISORS = [
     passive: '이벤트 한방',
     description: '확률에 모든 것을 건다. 고위험 고수익.',
     buffs: [
-      '도박 확률 +15%',
-      '이벤트 카드 2장 등장',
+      '도박 성공 확률 +20%',
+      '도박 성공 시 체력 +1',
+      '사건 카드 2장 중 선택',
     ],
     nerfs: [
       '체력 자동회복 없음',
@@ -70,6 +71,6 @@ export const ADVISORS = [
     profileImage: '/assets/advisor_gambler_profile-Mw_W8stF.png',
     profileImageV2: '/assets/advisor_gambler_v2-CRy4xqbA.png',
     difficulty: 5,
-    streakBonus: 0,
+    streakBonus: 4,
   },
 ]

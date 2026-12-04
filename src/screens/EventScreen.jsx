@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
-import { resolveChoice, resolveCashAmount } from '../logic/eventEngine'
+import {
+  resolveEventChoice,
+  applyEventOutcome,
+  getOutcomeCapitalDelta,
+  getChoiceOutcomes,
+  getGambleComboMultiplier,
+} from '../logic/eventEngine'
 import { settle } from '../logic/settlementEngine'
 import { saveOnFloorEnter } from '../logic/saveEngine'
 import { getClearGrade } from '../logic/rewardEngine'
 import { saveAchievements } from '../logic/achievementEngine'
 import { playBGM, playSFX } from '../logic/audioEngine'
 import { getCurrentStage, isBossStage } from '../constants/monopol'
+import { scaleExternalEffect } from '../logic/advisorEffects'
 import '../styles/event.css'
 
 export default function EventScreen() {
@@ -20,6 +27,10 @@ export default function EventScreen() {
   const externalEvent = gameState.currentExternalEvent
   const internalEvent = gameState.currentInternalEvent
   const rivalEvent = gameState.currentRivalEvent
+  const internalEventOptions = gameState.internalEventOptions
+  const externalEffect = externalEvent
+    ? scaleExternalEffect(externalEvent.effect, gameState.selectedAdvisor)
+    : null
 
   useEffect(() => {
     playBGM('tension')
@@ -34,8 +45,8 @@ export default function EventScreen() {
     const newEffects = [
       ...(gameState.activeEffects || []),
       {
-        ...externalEvent.effect,
-        remainingTurns: externalEvent.effect.duration || 1,
+        ...externalEffect,
+        remainingTurns: externalEffect.duration || 1,
         source: 'EXTERNAL',
       },
     ]
@@ -88,11 +99,9 @@ export default function EventScreen() {
 
   const handleChoiceConfirmWithChoice = (choice) => {
     if (!choice || !internalEvent) return
-    const outcome = resolveChoice(choice, gameState, gameState.selectedAdvisor)
-    setResult({ choice, outcome })
+    const { outcome, isSuccess, gambleStreak } = resolveEventChoice(choice, gameState, gameState.selectedAdvisor)
+    setResult({ choice, outcome: { ...outcome, shownDelta: getOutcomeCapitalDelta(outcome, gameState.capital) } })
     applyOutcome(outcome)
-    const isSuccess = outcome.capitalChange?.startsWith('+') ||
-      (!outcome.capitalChange && !outcome.healthChange)
 
     useGameStore.setState(state => ({
       stats: {
@@ -101,6 +110,8 @@ export default function EventScreen() {
         eventSuccessCount: isSuccess
           ? (state.stats?.eventSuccessCount || 0) + 1
           : state.stats?.eventSuccessCount || 0,
+        gambleStreak,
+        maxGambleStreak: Math.max(state.stats?.maxGambleStreak || 0, gambleStreak),
         absurdStreak: choice.type === 'ABSURD' && isSuccess
           ? (state.stats?.absurdStreak || 0) + 1
           : 0,
@@ -118,46 +129,7 @@ export default function EventScreen() {
   }
 
   const applyOutcome = (outcome) => {
-    const updates = {}
-
-    if (outcome.capitalChange) {
-      const delta = resolveCashAmount(outcome.capitalChange, gameState.capital)
-      updates.capital = gameState.capital + delta
-    }
-    if (outcome.healthChange) {
-      updates.health = Math.min(
-        Math.max((gameState.health || 10) + outcome.healthChange, 0),
-        gameState.maxHealth || 10,
-      )
-    }
-    if (outcome.qualityChange) {
-      updates.quality = Math.max((gameState.quality || 8) + outcome.qualityChange, 0)
-    }
-    if (outcome.brandChange) {
-      updates.brand = Math.max((gameState.brand || 2) + outcome.brandChange, 0)
-    }
-    if (outcome.awarenessChange) {
-      updates.awareness = Math.min(
-        Math.max((gameState.awareness || 10) + outcome.awarenessChange, 0),
-        Math.min(100, (gameState.brand || 2) * 2),
-      )
-    }
-    if (outcome.creditChange) {
-      updates.creditScore = Math.min(
-        Math.max((gameState.creditScore || 70) + outcome.creditChange, 0),
-        100,
-      )
-    }
-    if (outcome.orderCapChange) {
-      updates.orderCap = Math.max((gameState.orderCap || 1000) + outcome.orderCapChange, 100)
-    }
-    if (outcome.costReduction) {
-      updates.costReductionTotal = Math.min(
-        (gameState.costReductionTotal || 0) + outcome.costReduction,
-        0.40,
-      )
-    }
-
+    const updates = applyEventOutcome(gameState, outcome)
     useGameStore.setState({ ...updates, currentInternalEvent: null })
   }
 
@@ -306,7 +278,8 @@ export default function EventScreen() {
           <div className="cr2-event-title">{externalEvent.title}</div>
           <div className="cr2-event-desc">{externalEvent.description}</div>
           <div className="cr2-event-effect">
-            {formatEffect(externalEvent.effect)}
+            {formatEffect(externalEffect)}
+            {externalEffect !== externalEvent.effect && ' (Gambler ×1.3)'}
           </div>
           <button className="cr2-btn cr2-event-confirm-btn" onClick={handleExternalConfirm}>
             확인
@@ -350,6 +323,37 @@ export default function EventScreen() {
     )
   }
 
+  if (internalEvent && internalEventOptions && !result) {
+    return (
+      <div className="cr2-event-screen">
+        <div className="cr2-event-card cr2-event-internal">
+          <div className="cr2-event-badge cr2-badge-internal">GAMBLER 특권</div>
+          <div className="cr2-event-title">이번 달 사건을 고르세요</div>
+          <div className="cr2-event-desc">The Gambler는 카드 2장 중 하나를 골라 승부합니다.</div>
+          <div className="cr2-event-choices">
+            {internalEventOptions.map(option => (
+              <div
+                key={option.id}
+                className="cr2-event-choice cr2-event-pick"
+                onClick={() => {
+                  playSFX('click')
+                  useGameStore.setState({ currentInternalEvent: option, internalEventOptions: null })
+                }}
+              >
+                <div className="cr2-choice-header">
+                  <span className="cr2-choice-label">{getCategoryLabel(option.category)}</span>
+                </div>
+                <div className="cr2-choice-desc">
+                  <b>{option.title}</b> · {option.description}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (internalEvent && !result) {
     return (
       <div className="cr2-event-screen">
@@ -371,7 +375,12 @@ export default function EventScreen() {
                   <span className="cr2-choice-label">
                     {choice.id}. {getChoiceTypeLabel(choice.type)}
                   </span>
-                  <span className="cr2-choice-prob">{getChoiceProb(choice)}</span>
+                  <span className="cr2-choice-prob">
+                    {getChoiceProb(choice, gameState.selectedAdvisor)}
+                    {(choice.type === 'GAMBLE' || choice.type === 'ABSURD') && (gameState.stats?.gambleStreak || 0) > 0 && (
+                      <> · 🔥 콤보 ×{getGambleComboMultiplier(gameState.stats.gambleStreak)}</>
+                    )}
+                  </span>
                 </div>
                 <div className="cr2-choice-desc">{choice.label}</div>
               </div>
@@ -418,32 +427,48 @@ function formatRivalEffect(effect) {
   if (effect.rivalAwarenessBoost) lines.push(`라이벌 인지도 +${effect.rivalAwarenessBoost}%`)
   if (effect.rivalQualityBoost) lines.push(`라이벌 품질 +${effect.rivalQualityBoost}`)
   if (effect.demandMultiplier) lines.push(`수요 ${((effect.demandMultiplier - 1) * 100).toFixed(0)}%`)
-  if (effect.costMultiplier) lines.push(`원가 +${((effect.costMultiplier - 1) * 100).toFixed(0)}%`)
+  if (effect.costMultiplier) {
+    const pct = ((effect.costMultiplier - 1) * 100).toFixed(0)
+    lines.push(`원가 ${pct > 0 ? '+' : ''}${pct}%`)
+  }
   if (effect.duration) lines.push(`${effect.duration}턴 지속`)
   return lines.join(' / ')
 }
 
 function formatOutcome(outcome, capital) {
   const lines = []
+  if (outcome.gambleCombo) {
+    lines.push(`🔥 도박 ${outcome.gambleCombo}연속 성공! 보상 ×${outcome.capitalMultiplier}`)
+  }
   if (outcome.capitalChange) {
-    const delta = resolveCashAmount(outcome.capitalChange, capital)
+    const delta = outcome.shownDelta ?? getOutcomeCapitalDelta(outcome, capital)
     lines.push(`자본 ${delta > 0 ? '+' : ''}${(delta / 10000).toFixed(0)}만원`)
   }
   if (outcome.healthChange) lines.push(`체력 ${outcome.healthChange > 0 ? '+' : ''}${outcome.healthChange}`)
   if (outcome.qualityChange) lines.push(`품질 ${outcome.qualityChange > 0 ? '+' : ''}${outcome.qualityChange}`)
   if (outcome.brandChange) lines.push(`브랜드 ${outcome.brandChange > 0 ? '+' : ''}${outcome.brandChange}`)
   if (outcome.creditChange) lines.push(`신용점수 ${outcome.creditChange > 0 ? '+' : ''}${outcome.creditChange}`)
+  if (outcome.awarenessChange) lines.push(`인지도 ${outcome.awarenessChange > 0 ? '+' : ''}${outcome.awarenessChange}`)
+  if (outcome.orderCapChange) lines.push(`최대 발주 ${outcome.orderCapChange > 0 ? '+' : ''}${outcome.orderCapChange}개`)
   if (outcome.costReduction) lines.push(`원가 절감 +${(outcome.costReduction * 100).toFixed(1)}%`)
+  if (outcome.chainEventId) lines.push('⚠ 다음 달 후속 사건 발생')
   return lines.length > 0 ? lines.join(' / ') : '변화 없음'
 }
 
 function getResultType(outcome) {
-  if (!outcome.capitalChange) return 'cr2-neutral'
+  if (typeof outcome.capitalChange !== 'string') return 'cr2-neutral'
   return outcome.capitalChange.startsWith('+') ? 'cr2-positive' : 'cr2-negative'
 }
 
 function getCategoryLabel(category) {
-  const map = { PRODUCTION: '생산/품질', HR: '인사/조직', MARKETING: '마케팅/브랜드', FINANCE: '재무/기회' }
+  const map = {
+    PRODUCTION: '생산/품질',
+    HR: '인사/조직',
+    MARKETING: '마케팅/브랜드',
+    FINANCE: '재무/기회',
+    MARKET: '시장/수요',
+    PR: '평판/사회',
+  }
   return map[category] || category
 }
 
@@ -452,12 +477,14 @@ function getChoiceTypeLabel(type) {
   return map[type] || type
 }
 
-function getChoiceProb(choice) {
-  if (choice.type === 'SAFE') return '성공 100%'
-  if (choice.type === 'NORMAL') return '성공 70% / 실패 30%'
-  if (choice.type === 'GAMBLE') return '성공 30% / 실패 70%'
-  if (choice.type === 'ABSURD') return '대박 20% / 보통 40% / 손해 40%'
-  return ''
+function getChoiceProb(choice, advisorId) {
+  const outcomes = getChoiceOutcomes(choice, advisorId)
+  if (!Array.isArray(outcomes)) return '확정'
+  const pct = prob => `${Math.round(prob * 100)}%`
+  if (choice.type === 'ABSURD' && outcomes.length >= 3) {
+    return `대박 ${pct(outcomes[0].prob)} / 보통 ${pct(outcomes[1].prob)} / 손해 ${pct(outcomes.slice(2).reduce((a, o) => a + o.prob, 0))}`
+  }
+  return `성공 ${pct(outcomes[0].prob)} / 실패 ${pct(1 - outcomes[0].prob)}`
 }
 
 function phaseKorean(phase) {

@@ -169,3 +169,57 @@ body {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+.cr2-screen-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cr2-gold, #d4af37);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+}
+
+/* 모바일: 세로 화면일 때 가로로 돌리라는 안내 */
+#cr2-rotate-hint {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #cr2-rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #000;
+    color: #00ff41;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    font-size: 18px;
+    text-align: center;
+    padding: 24px;
+  }
+
+  .cr2-rotate-icon {
+    font-size: 48px;
+    animation: cr2-rotate-wiggle 1.6s ease-in-out infinite;
+  }
+
+  .cr2-rotate-sub {
+    font-size: 13px;
+    color: #a0a0b0;
+  }
+}
+
+@keyframes cr2-rotate-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+
+body {
+  overscroll-behavior: none;
+}

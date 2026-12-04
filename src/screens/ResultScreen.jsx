@@ -16,6 +16,7 @@ import {
 import AchievementToast from '../components/AchievementToast'
 import LoanMaturityAlert from '../components/LoanMaturityAlert'
 import '../styles/result.css'
+import CountUp from '../components/CountUp'
 
 export default function ResultScreen() {
   const gameState = useGameStore(state => state)
@@ -152,21 +153,45 @@ export default function ResultScreen() {
   }
 
   return (
-    <div className="cr2-result-screen">
+    <div
+      className={`cr2-result-screen ${
+        !isProfit && gameState.settings?.screenShake !== false ? 'cr2-result-shake' : ''
+      }`}
+    >
       <div className="cr2-result-header">
         <div className="cr2-result-floor">FLOOR {gameState.floor} REPORT</div>
         <div className="cr2-result-title">MONTHLY SETTLEMENT &nbsp; 월말 정산</div>
-        <div className={`cr2-result-profit ${isProfit ? 'cr2-positive' : 'cr2-negative'}`}>
-          이번 달 최종 순이익: {(netProfit / 10000).toFixed(0)}만원
+        <div
+          className={`cr2-result-profit cr2-result-profit-pop ${
+            isProfit ? 'cr2-positive cr2-result-glow-profit' : 'cr2-negative cr2-result-glow-loss'
+          }`}
+        >
+          이번 달 최종 순이익:{' '}
+          <CountUp
+            value={netProfit / 10000}
+            format={v => `${v >= 0 && isProfit ? '+' : ''}${Math.round(v).toLocaleString()}만원`}
+          />
         </div>
       </div>
+
+      {settlementResult.rivalBankrupt && (
+        <div className="cr2-rival-bankrupt-burst" aria-hidden="true">
+          <div className="cr2-rival-bankrupt-stamp">
+            <div>RIVAL</div>
+            <div>BANKRUPT!</div>
+            <div className="cr2-rival-bankrupt-sub">
+              {getCurrentStage(gameState.floor)?.rivalName || '라이벌'} 파산
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="cr2-result-body">
         <div className="cr2-result-left">
           <div className="cr2-result-section">
             <div className="cr2-result-section-title">점유율</div>
             <div className="cr2-result-share">
-              {Math.round(shareAfter * 100)}%
+              <CountUp value={shareAfter * 100} format={v => `${Math.round(v)}%`} />
             </div>
           </div>
 
@@ -189,7 +214,7 @@ export default function ResultScreen() {
             </div>
           </div>
 
-          <div className="cr2-result-income-stmt">
+          <div className="cr2-result-income-stmt cr2-result-reveal">
             <div className="cr2-income-row cr2-income-revenue">
               <span style={{ fontFamily: "'Noto Sans KR','Malgun Gothic',sans-serif" }}>매출액</span>
               <span className="cr2-positive">+{(revenue / 10000).toFixed(0)}만원</span>

@@ -9,7 +9,7 @@ export function autoHealthRecovery(floor, advisorId) {
 }
 
 export function checkStreakBonus(history, advisorId) {
-  const streakMap = { raider: 3, guardian: 5, analyst: 4, gambler: 0 }
+  const streakMap = { raider: 3, guardian: 5, analyst: 4, gambler: 4 }
   const required = streakMap[advisorId] || 0
   if (required === 0 || history.length < required) return 0
   return history.slice(-required).every(Boolean) ? 1 : 0
@@ -40,10 +40,8 @@ export function rewardHealthRecovery(grade, maxHealth, currentHealth) {
 
 export function eventHealthRecovery(choiceType, result, advisorId) {
   if (advisorId === 'raider' && choiceType === 'GAMBLE' && result === 'success') return 1
-  if (advisorId === 'guardian' && choiceType === 'SAFE') {
-    return Math.random() < 0.3 ? 1 : 0
-  }
   if (advisorId === 'analyst' && result === 'rivalPredictionCorrect') return 1
+  if (advisorId === 'gambler' && choiceType === 'GAMBLE' && result === 'success') return 1
   if (advisorId === 'gambler' && choiceType === 'ABSURD' && result === 'jackpot') return 2
   return 0
 }

@@ -1,8 +1,9 @@
+import { random } from './rng'
 import { getRewardGradeProbabilities } from './momentumEngine'
 
 export function getRewardGrade(momentum, momentumHistory) {
   const probs = getRewardGradeProbabilities(momentum, momentumHistory)
-  const roll = Math.random()
+  const roll = random()
   let cumulative = 0
 
   for (const [grade, prob] of Object.entries(probs)) {

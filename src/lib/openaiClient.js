@@ -1,50 +1,39 @@
+import { supabase } from './supabaseClient'
 import { useGameStore } from '../store/useGameStore'
 
-const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY
+// OpenAI 키는 서버(Supabase Edge Function 'ai-advisor')에만 있다.
+// 브라우저는 로그인 세션으로 함수를 호출할 뿐, 키를 알지 못한다.
+// Supabase 대시보드에서 만든 Edge Function의 주소 이름(slug).
+// 다른 이름으로 다시 배포하면 Vercel 환경변수 VITE_AI_FUNCTION_NAME으로 바꿀 수 있다.
+const AI_FUNCTION_NAME = import.meta.env.VITE_AI_FUNCTION_NAME || 'quick-processor'
 
-export async function callOpenAI(systemPrompt, userPrompt) {
-  if (!OPENAI_API_KEY) {
-    console.warn('OpenAI API 키 없음')
-    return null
-  }
+export async function callAdvisorAI({ kind, advisorId, userPrompt }) {
+  if (!supabase) return null
+
+  const { data: sessionData } = await supabase.auth.getSession()
+  if (!sessionData?.session) return null
 
   const store = useGameStore.getState()
-  const history = store.aiMessages || []
-  const recentHistory = history.slice(-10)
-  const newUserMsg = { role: 'user', content: userPrompt }
+  const history = (store.aiMessages || []).slice(-10)
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      max_tokens: 300,
-      temperature: 0.7,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...recentHistory,
-        newUserMsg,
-      ],
-    }),
-  })
+  try {
+    const { data, error } = await supabase.functions.invoke(AI_FUNCTION_NAME, {
+      body: { kind, advisorId, userPrompt, history },
+    })
+    if (error) {
+      console.error('AI 어드바이저 오류:', error.message)
+      return null
+    }
 
-  if (!response.ok) {
-    console.error('OpenAI API 오류:', response.status)
+    const responseText = data?.text || null
+    if (responseText) {
+      const latestStore = useGameStore.getState()
+      latestStore.appendAiMessage({ role: 'user', content: userPrompt })
+      latestStore.appendAiMessage({ role: 'assistant', content: responseText })
+    }
+    return responseText
+  } catch (err) {
+    console.error('AI 어드바이저 호출 실패:', err)
     return null
   }
-
-  const data = await response.json()
-  const responseText = data.choices?.[0]?.message?.content || null
-  if (responseText) {
-    const latestStore = useGameStore.getState()
-    latestStore.appendAiMessage(newUserMsg)
-    latestStore.appendAiMessage({
-      role: 'assistant',
-      content: responseText,
-    })
-  }
-  return responseText
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { playSFX } from '../logic/audioEngine'
+import { DIFFICULTIES } from '../constants/difficulty'
+import { todaySeed } from '../logic/rng'
 
 const AVATARS = [
   {
@@ -32,11 +34,16 @@ const AVATARS = [
 export default function CharacterCreateScreen() {
   const setCurrentScreen = useGameStore(s => s.setCurrentScreen)
   const setPlayerProfile = useGameStore(s => s.setPlayerProfile)
+  const setRunOptions = useGameStore(s => s.setRunOptions)
+  const runOptions = useGameStore(s => s.runOptions)
 
   const [avatar, setAvatar] = useState('male_a')
   const [ceoName, setCeoName] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [error, setError] = useState('')
+  const [difficulty, setDifficulty] = useState(runOptions?.difficulty || 'normal')
+  const [seedMode, setSeedMode] = useState('random')
+  const [customSeed, setCustomSeed] = useState('')
 
   const handleStart = () => {
     if (!ceoName.trim()) {
@@ -58,6 +65,16 @@ export default function CharacterCreateScreen() {
       company: companyName.trim(),
     }
 
+    if (seedMode === 'custom' && !customSeed.trim()) {
+      setError('시드를 입력하세요.')
+      return
+    }
+
+    const seed = seedMode === 'daily'
+      ? todaySeed()
+      : seedMode === 'custom' ? customSeed.trim() : null
+
+    setRunOptions({ difficulty, seed })
     setPlayerProfile(profile)
     setCurrentScreen('advisorSelect')
   }
@@ -115,6 +132,62 @@ export default function CharacterCreateScreen() {
             placeholder="회사명 입력"
             maxLength={16}
           />
+        </div>
+
+        <div className="cr2-character-input-group">
+          <div className="cr2-character-input-label">&gt; 난이도</div>
+          <div className="cr2-option-row">
+            {Object.values(DIFFICULTIES).map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className={`cr2-option-btn ${difficulty === item.id ? 'cr2-selected' : ''}`}
+                onClick={() => {
+                  playSFX('click')
+                  setDifficulty(item.id)
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="cr2-option-desc">{DIFFICULTIES[difficulty].description}</div>
+        </div>
+
+        <div className="cr2-character-input-group">
+          <div className="cr2-character-input-label">&gt; 시드</div>
+          <div className="cr2-option-row">
+            {[
+              { id: 'random', label: '무작위' },
+              { id: 'daily', label: '오늘의 챌린지' },
+              { id: 'custom', label: '직접 입력' },
+            ].map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className={`cr2-option-btn ${seedMode === item.id ? 'cr2-selected' : ''}`}
+                onClick={() => {
+                  playSFX('click')
+                  setSeedMode(item.id)
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {seedMode === 'daily' && (
+            <div className="cr2-option-desc">오늘은 모두 같은 경기 흐름과 이벤트를 만납니다. ({todaySeed()})</div>
+          )}
+          {seedMode === 'custom' && (
+            <input
+              className="cr2-character-input"
+              type="text"
+              value={customSeed}
+              onChange={e => setCustomSeed(e.target.value)}
+              placeholder="친구와 같은 시드를 입력하면 같은 판을 겨룰 수 있어요"
+              maxLength={24}
+            />
+          )}
         </div>
 
         {error && <div className="cr2-character-error">{error}</div>}

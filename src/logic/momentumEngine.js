@@ -6,7 +6,9 @@ export function updateMomentum(history, isProfit, advisorId) {
   let momentum = Math.round((profitCount / total) * 10) - 5
 
   if (advisorId === 'raider' && momentum > 0) momentum = Math.min(momentum + 1, 5)
+  // Guardian: 하락은 완만하게(위험 방어), 상승도 ×0.8로 둔하게(모멘텀 둔화)
   if (advisorId === 'guardian' && momentum < 0) momentum = Math.max(momentum + 1, -5)
+  if (advisorId === 'guardian' && momentum > 0) momentum = Math.max(Math.round(momentum * 0.8), 1)
 
   return { newHistory, momentum }
 }

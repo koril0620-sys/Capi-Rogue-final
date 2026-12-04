@@ -1,5 +1,26 @@
 import { supabase } from '../lib/supabaseClient'
 import { useGameStore } from '../store/useGameStore'
+import { getRandomCallCount } from './rng'
+
+// 게스트는 브라우저(localStorage)에, 로그인 사용자는 Supabase에 저장한다.
+const GUEST_SLOTS_KEY = 'cr2_guest_slots'
+
+function readGuestSlots() {
+  try {
+    return JSON.parse(localStorage.getItem(GUEST_SLOTS_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+function writeGuestSlots(slots) {
+  try {
+    localStorage.setItem(GUEST_SLOTS_KEY, JSON.stringify(slots))
+    return true
+  } catch {
+    return false
+  }
+}
 
 const EXCLUDE_FIELDS = [
   'currentScreen',
@@ -19,6 +40,8 @@ export function serializeGameState(gameState) {
     serialized[key] = value
   }
 
+  // 시드 모드에서 이어하기 할 때 같은 난수 위치에서 시작하도록 기록
+  serialized.rngCallCount = getRandomCallCount()
   return serialized
 }
 
@@ -26,12 +49,31 @@ export function hydrateGameState(savedJson) {
   return { ...(savedJson || {}) }
 }
 
+const SAVE_TIMEOUT_MS = 4000
+
+// 저장이 느리거나 응답이 없어도 게임 진행이 멈추지 않도록 시간 제한을 둔다.
 export async function saveOnFloorEnter(gameState = useGameStore.getState()) {
+  const timeout = new Promise(resolve => {
+    setTimeout(() => {
+      console.warn('[saveEngine] 저장 응답이 늦어 진행을 계속합니다.')
+      resolve(false)
+    }, SAVE_TIMEOUT_MS)
+  })
+  return Promise.race([saveOnFloorEnterInner(gameState), timeout])
+}
+
+async function saveOnFloorEnterInner(gameState) {
   const { playerId, currentSlot } = gameState
-  if (!playerId || !currentSlot) return false
-  if (!supabase) return false
+  if (!currentSlot) return false
 
   const serialized = serializeGameState(gameState)
+
+  if (!playerId) {
+    const slots = readGuestSlots()
+    slots[currentSlot] = { game_state: serialized, saved_at: new Date().toISOString() }
+    return writeGuestSlots(slots)
+  }
+  if (!supabase) return false
 
   try {
     const { error } = await supabase
@@ -58,6 +100,11 @@ export async function saveOnFloorEnter(gameState = useGameStore.getState()) {
 }
 
 export async function loadSaveSlots(userId) {
+  if (!userId) {
+    return Object.entries(readGuestSlots())
+      .map(([slotNumber, slot]) => ({ slot_number: Number(slotNumber), ...slot }))
+      .sort((a, b) => a.slot_number - b.slot_number)
+  }
   if (!supabase) return []
 
   try {
@@ -78,6 +125,10 @@ export async function loadSaveSlots(userId) {
 }
 
 export async function loadSaveSlot(userId, slotNumber) {
+  if (!userId) {
+    const slot = readGuestSlots()[slotNumber]
+    return slot ? hydrateGameState(slot.game_state) : null
+  }
   if (!supabase) return null
 
   try {
@@ -96,6 +147,11 @@ export async function loadSaveSlot(userId, slotNumber) {
 }
 
 export async function deleteSaveSlot(userId, slotNumber) {
+  if (!userId) {
+    const slots = readGuestSlots()
+    delete slots[slotNumber]
+    return writeGuestSlots(slots)
+  }
   if (!supabase) return false
 
   try {
@@ -160,8 +216,18 @@ export async function loadAllRecords(userId) {
   }
 }
 
-export function saveGame() {}
 
-export function loadGame() {
-  return null
+export async function loadLeaderboard(limit = 20) {
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase.rpc('get_leaderboard', { p_limit: limit })
+    if (error) {
+      console.error('[saveEngine] loadLeaderboard 오류:', error.message)
+      return []
+    }
+    return data || []
+  } catch {
+    return []
+  }
 }

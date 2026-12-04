@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
+import { useRunReward } from '../logic/useRunReward'
+import '../styles/meta.css'
 import { saveRecord } from '../logic/saveEngine'
 import { getClearGrade } from '../logic/rewardEngine'
 import { getGrade } from '../logic/creditEngine'
@@ -62,6 +64,7 @@ export default function EndingScreen() {
   }, [])
 
   const grade = gameState.clearGrade || getClearGrade(gameState)
+  const earnedPoints = useRunReward('CLEAR', grade)
   const gradeColors = { S: '#FFD700', A: '#00FF41', B: '#00AA00', C: '#DC143C' }
   const gradeColor = gradeColors[grade] || '#00FF41'
   const advisor = ADVISORS.find(item => item.id === gameState.selectedAdvisor)
@@ -237,6 +240,10 @@ export default function EndingScreen() {
       {page === 3 && (
         <div className="cr2-ending-page">
           <div className="cr2-ending-page-title">💾 기록 저장</div>
+
+          {earnedPoints > 0 && (
+            <div className="cr2-meta-earned">+{earnedPoints} 캐피 포인트 획득! 타이틀의 성장 메뉴에서 영구 강화를 살 수 있어요.</div>
+          )}
 
           {!saved ? (
             <>

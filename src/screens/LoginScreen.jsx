@@ -180,9 +180,10 @@ export default function LoginScreen() {
           <div className="cr2-guest-warning">
             <div className="cr2-guest-warning-title">⚠️ 게스트 모드</div>
             <div className="cr2-guest-warning-text">
-              게스트 모드에서는 진행 상황이<br />
-              저장되지 않습니다.<br />
-              브라우저를 닫으면 데이터가 사라집니다.
+              게스트 진행은 이 브라우저에만 저장됩니다.<br />
+              다른 기기에서 이어할 수 없고,<br />
+              브라우저 데이터를 지우면 사라집니다.<br />
+              AI 분석과 랭킹은 로그인해야 쓸 수 있어요.
             </div>
             <div className="cr2-guest-warning-btns">
               <button
