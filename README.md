@@ -19,9 +19,9 @@ Supabase 설정이 없어도 게스트 모드로 플레이할 수 있습니다 (
 
 1. **Authentication > Providers > Email** 에서 *Confirm email* 을 끕니다.
    아이디를 내부용 이메일(`아이디@capirogue.app`)로 바꿔 Supabase Auth에 가입시키기 때문에 실제 메일은 보내지 않습니다.
-2. SQL Editor에서 순서대로 실행합니다.
-   - `supabase/schema.sql` (새 프로젝트일 때만)
-   - `supabase/migrations/20261204000000_auth_rls_leaderboard.sql`
+2. SQL Editor에서 실행합니다.
+   - **새 프로젝트**: `supabase/setup.sql` 하나만 실행 (스키마 + 마이그레이션을 합친 파일, 여러 번 실행해도 안전)
+   - **기존 프로젝트**: `supabase/migrations/20261204000000_auth_rls_leaderboard.sql`만 실행
      - 본인 데이터만 읽고 쓰는 RLS
      - 아이디 중복 확인, 예전 계정 이전, 랭킹 RPC
 3. AI 어드바이저 (선택)
