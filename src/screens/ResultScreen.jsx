@@ -13,6 +13,7 @@ import {
   reinforceRivals,
   getNextRival,
 } from '../logic/monopolEngine'
+import { RIVALS } from '../constants/rivals'
 import AchievementToast from '../components/AchievementToast'
 import LoanMaturityAlert from '../components/LoanMaturityAlert'
 import '../styles/result.css'
@@ -180,8 +181,28 @@ export default function ResultScreen() {
             <div>RIVAL</div>
             <div>BANKRUPT!</div>
             <div className="cr2-rival-bankrupt-sub">
-              {getCurrentStage(gameState.floor)?.rivalName || '라이벌'} 파산
+              {settlementResult.bankruptRivalNames?.join(', ')
+                || getCurrentStage(gameState.floor)?.rivalName
+                || '라이벌'} 파산
             </div>
+          </div>
+        </div>
+      )}
+
+      {settlementResult.newRival && (
+        <div className="cr2-new-rival-burst" aria-live="polite">
+          <div className="cr2-new-rival-card">
+            <div className="cr2-new-rival-title">NEW RIVAL!</div>
+            <img
+              className="cr2-new-rival-img"
+              src={RIVALS.find(rival => rival.id === settlementResult.newRival.id)?.profileImage}
+              alt={settlementResult.newRival.name}
+            />
+            <div className="cr2-new-rival-sub">새로운 경쟁자 등장</div>
+            <div className="cr2-new-rival-name">
+              {settlementResult.newRival.name} ({settlementResult.newRival.company})
+            </div>
+            <div className="cr2-new-rival-tier">[{settlementResult.newRival.tier}]</div>
           </div>
         </div>
       )}
@@ -582,7 +603,9 @@ function MonopolSection({ gameState, settlementResult }) {
   return (
     <div className="cr2-monopol-section">
       <div className="cr2-monopol-title">🏢 MONOPOL 현황</div>
-      <div className="cr2-monopol-rival">{stage.rivalName} ({stage.company})</div>
+      <div className="cr2-monopol-rival">
+        {gameState.rivals?.[0]?.name || stage.rivalName} ({gameState.rivals?.[0]?.company || stage.company})
+      </div>
       <div className="cr2-monopol-bar-track">
         <div
           className="cr2-monopol-bar"
@@ -601,6 +624,11 @@ function MonopolSection({ gameState, settlementResult }) {
       )}
       {settlementResult.rivalBankrupt && (
         <div className="cr2-positive cr2-blink">⚡ 라이벌 파산!</div>
+      )}
+      {settlementResult.newRival && (
+        <div className="cr2-negative">
+          ⚔️ 새로운 경쟁자 등장: {settlementResult.newRival.name} ({settlementResult.newRival.company})
+        </div>
       )}
       {settlementResult.monopolIntervention && (
         <div className="cr2-negative">

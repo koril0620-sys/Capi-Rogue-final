@@ -34,7 +34,9 @@ export default function RivalCapitalBar() {
     <div className="cr2-rival-capital-bar">
       <div className="cr2-rival-bar-header">
         <span className="cr2-rival-bar-label">MONOPOL</span>
-        <span className="cr2-rival-bar-name">{stage.rivalName} ({stage.company})</span>
+        <span className="cr2-rival-bar-name">
+          {gameState.rivals?.[0]?.name || stage.rivalName} ({gameState.rivals?.[0]?.company || stage.company})
+        </span>
       </div>
 
       <div className="cr2-rival-bar-track">

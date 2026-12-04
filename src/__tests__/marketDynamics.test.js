@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyLoyalShare, getLoyalShare, getMarketExpansion, LOYAL_MAX_SHARE,
 } from '../logic/marketDynamics'
-import { reinforceRivals } from '../logic/monopolEngine'
+import { reinforceRivals, replaceBankruptRivals } from '../logic/monopolEngine'
 
 describe('시장 확대', () => {
   it('라이벌 1명이면 그대로, 2명이면 40% 커진다', () => {
@@ -47,5 +47,41 @@ describe('MONOPOL 증원', () => {
     expect(rivals[0].consecutiveLoss).toBe(1)
     expect(rivals[1].id).not.toBe(rivals[0].id)
     expect(reinforceRivals({ ...state, rivals })).toBeNull()
+  })
+})
+
+describe('라이벌 파산 후 교체', () => {
+  const base = {
+    floor: 15, capital: 8000000, difficulty: 'normal', rivalCost: 3000, metRivals: ['junhyuk'], stageEntrants: 0,
+  }
+  const alive = { id: 'sua', name: '수아', capital: 100000, consecutiveLoss: 1 }
+  const dead = { id: 'sua', name: '수아', capital: -50000, consecutiveLoss: 4 }
+
+  it('파산한 라이벌이 없으면 그대로', () => {
+    const out = replaceBankruptRivals(base, [alive])
+    expect(out.bankrupt).toHaveLength(0)
+    expect(out.entrant).toBeNull()
+  })
+
+  it('혼자 남은 라이벌이 파산하면 아직 안 만난 더 강한 라이벌이 새로 들어온다', () => {
+    const out = replaceBankruptRivals(base, [dead])
+    expect(out.bankrupt.map(r => r.id)).toEqual(['sua'])
+    expect(out.entrant).not.toBeNull()
+    expect(['junhyuk', 'sua']).not.toContain(out.entrant.id)
+    expect(out.rivals).toEqual([out.entrant])
+    expect(out.entrant.capital).toBeGreaterThan(0)
+  })
+
+  it('두 번째 등장자는 자본이 더 많다', () => {
+    const first = replaceBankruptRivals(base, [dead]).entrant
+    const second = replaceBankruptRivals({ ...base, stageEntrants: 1 }, [dead]).entrant
+    expect(second.initialCapital).toBeGreaterThan(first.initialCapital)
+  })
+
+  it('라이벌 2명 중 1명만 파산하면 남은 1명만 남고 새로 들어오지 않는다', () => {
+    const other = { id: 'sungjin', name: '성진', capital: 100000, consecutiveLoss: 0 }
+    const out = replaceBankruptRivals(base, [dead, other])
+    expect(out.rivals).toEqual([other])
+    expect(out.entrant).toBeNull()
   })
 })

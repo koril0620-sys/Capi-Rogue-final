@@ -119,6 +119,7 @@ function enterFloor(state, prevFloor) {
         rivalConsecutiveLoss: 0,
         rivalBankrupt: false,
         rivals: [],
+        stageEntrants: 0,
         stageTurn: 1,
         currentStageId: stage.id,
       })
@@ -160,6 +161,13 @@ function playRun(advisorId, seed) {
       bucket.turns++
       bucket.loss += settlementResult.isProfit ? 0 : 1
       bucket.share += settlementResult.shareAfter || 0
+    }
+    {
+      // 10층 구간별 적자율 (난이도 곡선)
+      const band = Math.min(Math.floor((state.floor - 1) / 10), 11)
+      const b = (globalThis.__simStats.byBand[band] ||= { turns: 0, loss: 0 })
+      b.turns++
+      b.loss += settlementResult.isProfit ? 0 : 1
     }
     if (globalThis.__SIM_TRACE) process.stdout.write(`F${state.floor} cap=${Math.round(state.capital/1e4)} hp=${state.health} price=${state.currentStrategy.price} order=${state.currentStrategy.orderAmount} share=${(settlementResult.shareAfter||0).toFixed(2)} dem=${settlementResult.totalDemand} sales=${settlementResult.actualSales} net=${Math.round(settlementResult.netProfit/1e4)} op=${Math.round(settlementResult.operatingCost/1e4)} rivals=${(state.rivals||[]).length} rivalPrice=${state.rivalPrice}\n`)
     state = {
@@ -204,7 +212,7 @@ function playRun(advisorId, seed) {
 }
 
 function summarize(advisorId) {
-  globalThis.__simStats = { eventHp: 0, eventHpGain: 0, lossTurns: 0, turns: 0, byRivals: {} }
+  globalThis.__simStats = { eventHp: 0, eventHpGain: 0, lossTurns: 0, turns: 0, byRivals: {}, byBand: [] }
   const deathFloors = []
   const floors = []
   const results = { clear: 0, bankrupt: 0, health: 0, stuck: 0 }
@@ -236,6 +244,18 @@ function summarize(advisorId) {
     byRivalCount: Object.entries(globalThis.__simStats.byRivals)
       .map(([n, b]) => `${n}명: 적자 ${Math.round((b.loss / b.turns) * 100)}% 점유 ${Math.round((b.share / b.turns) * 100)}% (${b.turns}턴)`)
       .join(' / '),
+    // 구간 진입 판 대비 그 구간에서 탈락한 비율(위험률)과 적자율
+    curve: Array.from({ length: 12 }, (_, band) => {
+      const lo = band * 10
+      const entered = floors.filter(f => f > lo).length
+      const died = deathFloors.filter(f => f > lo && f <= lo + 10).length
+      const b = globalThis.__simStats.byBand[band] || { turns: 0, loss: 0 }
+      return {
+        band: `${lo + 1}-${lo + 10}`,
+        hazard: entered ? Math.round((died / entered) * 1000) / 10 : 0,
+        loss: b.turns ? Math.round((b.loss / b.turns) * 1000) / 10 : 0,
+      }
+    }),
     deathFloorBuckets: [0, 20, 40, 60, 80, 100].map(lo => `${lo + 1}-${lo + 20}:${deathFloors.filter(f => f > lo && f <= lo + 20).length}`).join(' '),
   }
 }
