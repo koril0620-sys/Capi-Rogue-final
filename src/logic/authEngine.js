@@ -126,6 +126,7 @@ export async function signIn(username, password, rememberMe = true) {
       email: usernameToEmail(username),
       password,
     })
+    if (error) console.error('[authEngine] signIn 오류:', error)
 
     let account = null
     if (!error && data?.user) {
@@ -140,8 +141,9 @@ export async function signIn(username, password, rememberMe = true) {
     setRememberMe(rememberMe)
     applyAccount(account)
     return { success: true, userId: account.id }
-  } catch {
-    return { success: false, error: '로그인 중 오류가 발생했습니다.' }
+  } catch (err) {
+    console.error('[authEngine] signIn 예외:', err)
+    return { success: false, error: `로그인 중 오류가 발생했습니다. (${err?.message || err})` }
   }
 }
 
@@ -149,7 +151,11 @@ export async function signUp(username, password, userType = 'general') {
   if (!supabase) return { success: false, error: '서버 연결 없음 (게스트 모드)' }
 
   try {
-    const { data: taken } = await supabase.rpc('is_username_taken', { p_username: username })
+    const { data: taken, error: takenError } = await supabase.rpc('is_username_taken', { p_username: username })
+    if (takenError) {
+      console.error('[authEngine] is_username_taken 오류:', takenError)
+      return { success: false, error: `서버 설정 오류: ${takenError.message} (setup.sql을 실행했는지 확인하세요)` }
+    }
     if (taken) return { success: false, error: '이미 사용 중인 아이디입니다.' }
 
     const { data, error } = await supabase.auth.signUp({
@@ -158,10 +164,11 @@ export async function signUp(username, password, userType = 'general') {
     })
 
     if (error) {
+      console.error('[authEngine] signUp 오류:', error)
       if (/registered|exists/i.test(error.message)) {
         return { success: false, error: '이미 사용 중인 아이디입니다.' }
       }
-      return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
+      return { success: false, error: `회원가입 중 오류가 발생했습니다. (${error.message})` }
     }
     if (!data?.session) {
       return {
@@ -182,10 +189,14 @@ export async function signUp(username, password, userType = 'general') {
 
     await supabase.auth.signOut()
 
-    if (insertError) return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
+    if (insertError) {
+      console.error('[authEngine] 계정 정보 저장 오류:', insertError)
+      return { success: false, error: `계정 정보 저장 중 오류가 발생했습니다. (${insertError.message})` }
+    }
     return { success: true, userId: data.user.id }
-  } catch {
-    return { success: false, error: '회원가입 중 오류가 발생했습니다.' }
+  } catch (err) {
+    console.error('[authEngine] signUp 예외:', err)
+    return { success: false, error: `회원가입 중 오류가 발생했습니다. (${err?.message || err})` }
   }
 }
 
